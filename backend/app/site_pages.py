@@ -210,7 +210,9 @@ def breadcrumb_schema(trail: List[tuple]) -> Dict[str, Any]:
 def _verification() -> Dict[str, str]:
     return {
         key: value for key, value in {
-            "google-site-verification": os.getenv("GOOGLE_SITE_VERIFICATION", "").strip(),
+            "google-site-verification": os.getenv(
+                "GOOGLE_SITE_VERIFICATION", "2z02s7BIAjwSZ5GXdKOjWcsxzBewc5oIrWzR2Y0M6Sc"
+            ).strip(),
             "msvalidate.01": os.getenv("BING_SITE_VERIFICATION", "").strip(),
             "yandex-verification": os.getenv("YANDEX_SITE_VERIFICATION", "").strip(),
         }.items() if value
