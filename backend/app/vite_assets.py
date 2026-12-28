@@ -73,8 +73,43 @@ class ViteAssets:
     def _url(self, file_name: str) -> str:
         return self.public_base + file_name.lstrip("/")
 
+    #: Entries that do not live under frontend-src/dashboards/<name>/index.tsx.
+    ENTRY_OVERRIDES = {"site": "frontend-src/site/index.ts"}
+
     def entry_key(self, dashboard: str) -> str:
-        return f"{self.source_root}/{dashboard}/index.tsx"
+        return self.ENTRY_OVERRIDES.get(dashboard) or f"{self.source_root}/{dashboard}/index.tsx"
+
+    def site_page_assets(self, page: str) -> Dict[str, List[str]]:
+        """Assets of one public page: the shared site entry plus that page's own lazy chunk.
+
+        The page chunk is loaded with import() by the entry, so its stylesheet and
+        script are linked from the HTML as well: styles arrive with the first paint
+        and the script is fetched in parallel instead of after the entry has run.
+        """
+        assets = self.assets("site")
+        manifest = self._load()
+        key = f"frontend-src/site/pages/{page}/{page}.page.ts"
+        seen: set = set()
+
+        def walk(chunk_key: str) -> None:
+            if chunk_key in seen:
+                return
+            seen.add(chunk_key)
+            chunk = manifest.get(chunk_key) or {}
+            for imported in chunk.get("imports", []):
+                walk(imported)
+            for css in chunk.get("css", []):
+                url = self._url(css)
+                if url not in assets["styles"]:
+                    assets["styles"].append(url)
+            if chunk.get("file"):
+                url = self._url(chunk["file"])
+                if url not in assets["preloads"] and url not in assets["scripts"]:
+                    assets["preloads"].append(url)
+
+        if key in manifest:
+            walk(key)
+        return assets
 
     def assets(self, dashboard: str) -> Dict[str, List[str]]:
         """Return {"scripts": [...], "styles": [...], "preloads": [...]} for one dashboard entry."""

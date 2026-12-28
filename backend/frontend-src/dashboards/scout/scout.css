@@ -1,0 +1,24 @@
+/* EnejiStats Scout Dashboard — styles unique to scouting (watchlist star, comparison tray, report sheet). */
+.sc-core .sc-star { background: none; border: 0; font-size: 1.05rem; color: #cbd5e1; padding: .25rem .35rem; border-radius: 8px; line-height: 1; }
+.sc-core .sc-star:hover { background: #fffbeb; color: #f59e0b; }
+.sc-core .sc-star[aria-pressed="true"] { color: #f5b800; }
+.sc-tray { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: .75rem; background: linear-gradient(90deg, #003380, #004aad); color: #fff; border-radius: 999px; padding: .5rem .6rem .5rem 1rem; box-shadow: 0 10px 30px rgba(0, 51, 128, .35); font-size: .82rem; font-weight: 700; max-width: calc(100vw - 24px); }
+.sc-tray__clear { background: rgba(255,255,255,.15); border: 0; color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 1.1rem; line-height: 1; }
+.sc-core .sc-compare-wrap { overflow-x: auto; }
+.sc-core .sc-compare thead th { vertical-align: bottom; min-width: 130px; }
+.sc-core .sc-compare__who { display: flex; flex-direction: column; align-items: center; gap: .3rem; font-size: .82rem; text-transform: none; letter-spacing: 0; color: var(--text); }
+.sc-core .sc-compare__who small { color: var(--text-light); font-weight: 600; }
+.sc-core .sc-compare tr.sc-compare__section td { background: #f8fafc; font-weight: 800; color: var(--primary); text-align: left; text-transform: uppercase; font-size: .7rem; letter-spacing: .5px; }
+.sc-core .sc-sheet { border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; background: #fff; }
+.sc-core .sc-sheet__head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 3px solid var(--primary); padding-bottom: .6rem; margin-bottom: .8rem; }
+.sc-core .sc-sheet__brand { font-weight: 900; letter-spacing: 2px; color: #1a4fa0; font-size: 1.1rem; }
+.sc-core .sc-sheet__brand span { color: #f5b800; }
+.sc-core .sc-sheet h3 { font-size: 1.05rem; font-weight: 900; }
+.sc-core .sc-rating { display: flex; gap: .25rem; }
+.sc-core .sc-rating button { width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--border); background: #fff; font-weight: 800; color: var(--text-light); }
+.sc-core .sc-rating button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+.sc-core .sc-score { display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 .4rem; border-radius: 12px; background: linear-gradient(135deg, var(--primary-dark), var(--primary)); color: var(--accent); font-family: var(--mono); font-weight: 900; font-size: 1rem; }
+.sc-core .sc-picker { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; margin-top: .4rem; }
+.sc-core .sc-picker button { display: flex; width: 100%; gap: .6rem; align-items: center; text-align: left; background: #fff; border: 0; border-bottom: 1px solid #f1f5f9; padding: .5rem .65rem; font-size: .82rem; color: inherit; }
+.sc-core .sc-picker button:hover, .sc-core .sc-picker button[aria-pressed="true"] { background: var(--primary-soft); }
+@media print { .sc-tray { display: none !important; } .sc-core .sc-sheet { border: 0; padding: 0; } }

@@ -52,6 +52,7 @@ from fastapi.responses import (
 router = APIRouter(tags=["public-seo"])
 
 players_collection = None
+clubs_collection = None
 player_stats_collection = None
 match_stats_collection = None
 match_data_collection = None
@@ -73,12 +74,13 @@ def setup_dependencies(
 ) -> None:
     """Inject the existing application dependencies into this standalone router."""
 
-    global players_collection
+    global players_collection, clubs_collection
     global player_stats_collection, match_stats_collection, match_data_collection
     global logger, MongoSerializer
     globals()["profile_page_path"] = Path(profile_page_path)
 
     players_collection = main_globals.get("players_collection")
+    clubs_collection = main_globals.get("clubs_collection")
     player_stats_collection = main_globals.get("player_stats_collection")
     match_stats_collection = main_globals.get("match_stats_collection")
     match_data_collection = main_globals.get("match_data_collection")
@@ -184,6 +186,18 @@ def _name_forms(doc: dict[str, Any]) -> list[str]:
     return forms
 
 
+def _absolute_media(value: Any) -> str:
+    """Absolute address of an uploaded image, or '' when there is none or it is not a web address."""
+    text = str(value or "").strip()
+    if not text or text.startswith("data:"):
+        return ""
+    if text.startswith(("http://", "https://")):
+        return text
+    if text.startswith("//"):
+        return "https:" + text
+    return f"{PUBLIC_SITE_URL}/{text.lstrip('/')}"
+
+
 def _player_id(doc: dict[str, Any]) -> str:
     return str(_value(doc, "player_id", "user_id", default=doc.get("_id", "")))
 
@@ -265,6 +279,10 @@ def _public_player(doc: dict[str, Any]) -> dict[str, Any]:
         "achievements": _json_safe(_value(doc, "achievements", "awards", "badges", default=[])),
         "season": _json_safe(season),
         "career": _json_safe(career),
+        "photo_url": _absolute_media(_value(
+            doc, "photo_url", "photo", "avatar", "profile_photo", "profileImage", "imageUrl"
+        )),
+        "club_id": str(_value(doc, "club_id", "clubId")),
         "url": f"{PUBLIC_SITE_URL}{_profile_path(doc)}",
     }
 
@@ -358,102 +376,286 @@ def _structured_data(player: dict[str, Any]) -> dict[str, Any]:
     return person
 
 
+def _stat_rows(player: dict[str, Any]) -> list[tuple[str, Any]]:
+    season = player.get("season") if isinstance(player.get("season"), dict) else {}
+    career = player.get("career") if isinstance(player.get("career"), dict) else {}
+    rows = []
+    for label, key in (("Matches", "matches"), ("Goals", "goals"), ("Assists", "assists")):
+        rows.append((label, _number(season.get(key, career.get(key, 0)))))
+    return rows
+
+
 def _server_profile_markup(player: dict[str, Any]) -> str:
-    """Visible HTML fallback; this is present in the first response before Preact runs."""
+    """Readable profile in the first response; the page script replaces it once it mounts."""
 
     name = html.escape(str(player["name"]))
     position = html.escape(str(player.get("position") or "Football player"))
-    club = html.escape(str(player.get("club") or "Free Agent"))
-    nationality = html.escape(str(player.get("nationality") or "Nigerian"))
+    club = str(player.get("club") or "Free Agent")
+    nationality = html.escape(str(player.get("nationality") or ""))
     bio = html.escape(str(player.get("bio") or _meta_description(player)))
     alternate_names = [
-        html.escape(str(item))
-        for item in (player.get("alternate_names") or [])
-        if str(item).strip()
+        html.escape(str(item)) for item in (player.get("alternate_names") or []) if str(item).strip()
     ]
     photo = str(player.get("photo_url") or "")
     photo_markup = (
-        f'<img src="{html.escape(photo, quote=True)}" alt="{name}" width="128" height="128">'
-        if photo
-        else f'<div aria-hidden="true">{html.escape(name[:1].upper())}</div>'
+        f'<img src="{html.escape(photo, quote=True)}" alt="{name}" width="128" height="128" '
+        'style="border-radius:16px;object-fit:cover" decoding="async">'
+        if photo else ""
     )
-    season = player.get("season") if isinstance(player.get("season"), dict) else {}
-    stats = [
-        ("Goals", _number(season.get("goals", player.get("career", {}).get("goals", 0)))),
-        ("Assists", _number(season.get("assists", player.get("career", {}).get("assists", 0)))),
-        ("Matches", _number(season.get("matches", player.get("career", {}).get("matches", 0)))),
+    club_markup = html.escape(club)
+    if player.get("club_url"):
+        club_markup = f'<a href="{html.escape(str(player["club_url"]), quote=True)}">{club_markup}</a>'
+    facts = [
+        ("Position", position), ("Club", club_markup), ("Nationality", nationality),
+        ("State", html.escape(str(player.get("state") or ""))),
+        ("Level", html.escape(str(player.get("player_level") or ""))),
+        ("Preferred foot", html.escape(str(player.get("preferred_foot") or ""))),
+        ("Height", html.escape(str(player.get("height") or ""))),
     ]
+    facts_markup = "".join(f"<dt>{label}</dt><dd>{value}</dd>" for label, value in facts if value)
     stats_markup = "".join(
-        f"<li><strong>{html.escape(str(value))}</strong> {label}</li>"
-        for label, value in stats
+        f"<li><strong>{html.escape(str(value))}</strong> {label}</li>" for label, value in _stat_rows(player)
     )
-    name_search_markup = (
-        "<p class=\"seo-player-name-forms\"><strong>Name:</strong> "
-        f"{name}"
-        + (
-            " · <strong>Also listed as:</strong> "
-            + ", ".join(alternate_names)
-            if alternate_names
-            else ""
-        )
-        + "</p>"
+    also = (
+        f'<p class="shell-intro">Also listed as: {", ".join(alternate_names)}.</p>' if alternate_names else ""
     )
+    verified = " · Verified profile" if player.get("verified") else ""
     return f"""
-<main id="seo-player-profile" class="seo-player-profile" data-seo-fallback="true">
-  <article itemscope itemtype="https://schema.org/Person">
-    <div class="seo-player-photo" itemprop="image">{photo_markup}</div>
-    <p class="seo-kicker">EnejiStats player profile</p>
-    <h1 itemprop="name">{name}</h1>
-    {name_search_markup}
-    <p><span itemprop="jobTitle">{position}</span> ·
-       <span itemprop="memberOf">{club}</span> ·
-       <span itemprop="nationality">{nationality}</span></p>
-    <p itemprop="description">{bio}</p>
-    <ul aria-label="Player statistics">{stats_markup}</ul>
-    <p><a href="/browse.html">Browse all EnejiStats players</a></p>
-  </article>
-</main>
+<article class="seo-profile">
+  {photo_markup}
+  <p class="shell-loading">EnejiStats player profile{verified}</p>
+  <h1>{name}</h1>
+  {also}
+  <p class="shell-intro">{bio}</p>
+  <h2>Player details</h2>
+  <dl class="seo-facts">{facts_markup}</dl>
+  <h2>Statistics</h2>
+  <ul class="seo-stats" aria-label="Player statistics">{stats_markup}</ul>
+  <p><a href="/players">All players</a> · <a href="/browse">Search players and clubs</a></p>
+</article>
 """.strip()
 
 
-def _profile_document(template: str, player: dict[str, Any]) -> str:
-    title = f"{player['name']} | {player.get('position') or 'Football Player'} | EnejiStats"
-    description = _meta_description(player)
-    canonical = player["url"]
-    image = player.get("photo_url") or f"{PUBLIC_SITE_URL}/static/images/eneji-stats-branding.png"
-    json_player = _json_for_script(player)
-    json_ld = _json_for_script(_structured_data(player))
+def _player_page(player: dict[str, Any]) -> Response:
+    import site_pages
 
-    head_insert = f"""
-  <meta name="robots" content="index,follow,max-image-preview:large"/>
-  <link rel="canonical" href="{html.escape(canonical, quote=True)}"/>
-  <meta property="og:type" content="profile"/>
-  <meta property="og:site_name" content="EnejiStats"/>
-  <meta property="og:title" content="{html.escape(title, quote=True)}"/>
-  <meta property="og:description" content="{html.escape(description, quote=True)}"/>
-  <meta property="og:url" content="{html.escape(canonical, quote=True)}"/>
-  <meta property="og:image" content="{html.escape(str(image), quote=True)}"/>
-  <meta name="twitter:card" content="summary_large_image"/>
-  <meta name="twitter:title" content="{html.escape(title, quote=True)}"/>
-  <meta name="twitter:description" content="{html.escape(description, quote=True)}"/>
-  <script type="application/ld+json">{json_ld}</script>
-"""
-    document = re.sub(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>", template, count=1, flags=re.I | re.S)
-    document = re.sub(
-        r'<meta\s+name=["\']description["\'][^>]*>',
-        f'<meta name="description" content="{html.escape(description, quote=True)}"/>',
-        document,
-        count=1,
-        flags=re.I,
+    position = player.get("position") or "Football Player"
+    profile_schema = {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "url": player["url"],
+        "name": f"{player['name']} — player profile",
+        "mainEntity": {k: v for k, v in _structured_data(player).items() if k != "@context"},
+    }
+    return site_pages.render(
+        "player-profile",
+        title=f"{player['name']} — {position} | EnejiStats",
+        description=_meta_description(player),
+        path=_strip_origin(player["url"]),
+        index=True,
+        og_type="profile",
+        image=player.get("photo_url") or None,
+        json_ld=[profile_schema],
+        breadcrumbs=[("Home", "/"), ("Players", "/players"), (player["name"], _strip_origin(player["url"]))],
+        embed={"__PLAYER__": player},
+        context={"ssr_html": _server_profile_markup(player)},
     )
-    document = document.replace("</head>", f"{head_insert}</head>", 1)
-    fallback = _server_profile_markup(player)
-    document = document.replace(
-        '<div id="app"></div>',
-        f'<div id="app">{fallback}</div><script>window.__PLAYER__={json_player};</script>',
-        1,
+
+
+def _strip_origin(url: str) -> str:
+    return url[len(PUBLIC_SITE_URL):] if url.startswith(PUBLIC_SITE_URL) else url
+
+
+# ---------------------------------------------------------------------------
+# Clubs
+# ---------------------------------------------------------------------------
+
+def _club_id(doc: dict[str, Any]) -> str:
+    return str(_value(doc, "club_id", "unique_id", "user_id", default=doc.get("_id", "")))
+
+
+def _club_name(doc: dict[str, Any]) -> str:
+    return str(_value(doc, "club_name", "name", "full_name", default="Football Club")).strip() or "Football Club"
+
+
+def _club_path(doc: dict[str, Any]) -> str:
+    slug = _slugify(_club_name(doc))
+    slug = "club" if slug == "player" else slug
+    return f"/clubs/{quote(_club_id(doc), safe='')}/{quote(slug, safe='')}"
+
+
+def _public_club(doc: dict[str, Any]) -> dict[str, Any]:
+    """Allow-listed public projection of a club; never the raw document."""
+
+    season = _value(doc, "season", "season_stats", "seasonStats", default={})
+    season = season if isinstance(season, dict) else {}
+    founded = _value(doc, "founded", "year_founded", "yearFounded", "founded_year")
+    return {
+        "id": _club_id(doc),
+        "name": _club_name(doc),
+        "short_name": str(_value(doc, "short_name", "shortName", "abbreviation")),
+        "badge_url": _absolute_media(_value(doc, "logo", "avatar", "badge_url", "badge", "logo_url")),
+        "city": str(_value(doc, "city", "town")),
+        "lga": str(_value(doc, "lga", "local_government", "district", "county")),
+        "state": str(_value(doc, "state")),
+        "country": str(_value(doc, "country", "country_name", "country_code")),
+        "category": str(_value(doc, "club_level", "category", "level")),
+        "league": str(_value(doc, "league", "competition")),
+        "founded": str(founded) if founded not in (None, "") else "",
+        "coach": str(_value(doc, "coach", "head_coach", "headCoach", "manager")),
+        "stadium": str(_value(doc, "stadium", "home_ground", "homeGround", "venue")),
+        "colours": str(_value(doc, "colours", "colors", "club_colours", "clubColours")),
+        "website": str(_value(doc, "website", "website_url")),
+        "bio": str(_value(doc, "bio", "description", "about")),
+        "verified": bool(_value(doc, "verified", "is_verified", "isVerified", default=False)),
+        "season": _json_safe(season),
+        "url": f"{PUBLIC_SITE_URL}{_club_path(doc)}",
+    }
+
+
+def _club_location(club: dict[str, Any]) -> str:
+    parts: list[str] = []
+    for key in ("city", "lga", "state", "country"):
+        value = str(club.get(key) or "").strip()
+        if value and value not in parts:
+            parts.append(value)
+    return ", ".join(parts)
+
+
+def _club_description(club: dict[str, Any], squad_count: int = 0) -> str:
+    location = _club_location(club)
+    category = club.get("category")
+    kind = f"{category} football club" if category else "football club"
+    where = f" in {location}" if location else ""
+    squad = f" Squad of {squad_count} registered players." if squad_count else ""
+    text = (
+        f"{club['name']} is a {kind}{where}. View the squad, results and verified "
+        f"statistics on EnejiStats.{squad}"
     )
-    return document
+    return text[:160].rstrip()
+
+
+def _club_structured_data(club: dict[str, Any], squad: list[dict[str, Any]]) -> dict[str, Any]:
+    team: dict[str, Any] = {
+        "@context": "https://schema.org",
+        "@type": "SportsTeam",
+        "name": club["name"],
+        "sport": "Football",
+        "url": club["url"],
+        "description": club.get("bio") or _club_description(club, len(squad)),
+    }
+    if club.get("short_name"):
+        team["alternateName"] = club["short_name"]
+    if club.get("badge_url"):
+        team["logo"] = club["badge_url"]
+        team["image"] = club["badge_url"]
+    if re.fullmatch(r"\d{4}", str(club.get("founded") or "")):
+        team["foundingDate"] = str(club["founded"])
+    address = {
+        key: value for key, value in (
+            ("addressLocality", club.get("city") or club.get("lga")),
+            ("addressRegion", club.get("state")),
+            ("addressCountry", club.get("country")),
+        ) if value
+    }
+    if address:
+        team["location"] = {"@type": "Place", "address": {"@type": "PostalAddress", **address}}
+    if club.get("coach"):
+        team["coach"] = {"@type": "Person", "name": club["coach"]}
+    if club.get("league"):
+        team["memberOf"] = {"@type": "SportsOrganization", "name": club["league"]}
+    website = str(club.get("website") or "")
+    if website:
+        team["sameAs"] = [website if website.startswith(("http://", "https://")) else f"https://{website}"]
+    if squad:
+        team["athlete"] = [
+            {"@type": "Person", "name": member["name"], "url": member["url"],
+             **({"jobTitle": member["position"]} if member.get("position") else {})}
+            for member in squad[:60]
+        ]
+    return team
+
+
+def _server_club_markup(club: dict[str, Any], squad: list[dict[str, Any]]) -> str:
+    name = html.escape(club["name"])
+    badge = str(club.get("badge_url") or "")
+    badge_markup = (
+        f'<img src="{html.escape(badge, quote=True)}" alt="{name} badge" width="112" height="112" '
+        'style="object-fit:contain" decoding="async">' if badge else ""
+    )
+    facts = [
+        ("Location", _club_location(club)), ("Category", club.get("category")), ("League", club.get("league")),
+        ("Founded", club.get("founded")), ("Coach", club.get("coach")), ("Home ground", club.get("stadium")),
+        ("Colours", club.get("colours")),
+    ]
+    facts_markup = "".join(
+        f"<dt>{label}</dt><dd>{html.escape(str(value))}</dd>" for label, value in facts if value
+    )
+    squad_markup = ""
+    if squad:
+        items = "".join(
+            f'<li><a href="{html.escape(_strip_origin(member["url"]), quote=True)}">{html.escape(member["name"])}</a>'
+            + (f' — {html.escape(str(member["position"]))}' if member.get("position") else "")
+            + "</li>"
+            for member in squad
+        )
+        squad_markup = f'<h2>Squad</h2><ul class="seo-list">{items}</ul>'
+    verified = " · Verified club" if club.get("verified") else ""
+    intro = html.escape(str(club.get("bio") or _club_description(club, len(squad))))
+    return f"""
+<article class="seo-profile">
+  {badge_markup}
+  <p class="shell-loading">EnejiStats club profile{verified}</p>
+  <h1>{name}</h1>
+  <p class="shell-intro">{intro}</p>
+  <h2>Club details</h2>
+  <dl class="seo-facts">{facts_markup}</dl>
+  {squad_markup}
+  <p><a href="/clubs">All clubs</a> · <a href="/browse?type=clubs">Search clubs</a></p>
+</article>
+""".strip()
+
+
+async def _resolve_club(club_id: str) -> Optional[dict[str, Any]]:
+    if clubs_collection is None:
+        return None
+    doc = await clubs_collection.find_one(
+        {"$or": [{"club_id": club_id}, {"unique_id": club_id}, {"user_id": club_id}]}
+    )
+    if not doc and len(club_id) == 24:
+        try:
+            doc = await clubs_collection.find_one({"_id": ObjectId(club_id)})
+        except Exception:
+            doc = None
+    return doc
+
+
+async def _club_squad(doc: dict[str, Any], limit: int = 100) -> list[dict[str, Any]]:
+    """Visible players registered to the club, as name / position / profile address."""
+
+    if players_collection is None:
+        return []
+    ids = {str(value) for value in (doc.get("club_id"), doc.get("unique_id"), doc.get("user_id")) if value}
+    if not ids:
+        return []
+    values = sorted(ids)
+    try:
+        docs = await players_collection.find(
+            {"$or": [{"club_id": {"$in": values}}, {"clubId": {"$in": values}}]}
+        ).limit(limit).to_list(length=limit)
+    except Exception:
+        if logger:
+            logger.exception("SEO club squad lookup failed")
+        return []
+    squad = [
+        {
+            "name": _player_name(player),
+            "position": str(_value(player, "position", "preferred_position", "preferredPosition")),
+            "url": f"{PUBLIC_SITE_URL}{_profile_path(player)}",
+        }
+        for player in docs if _is_public(player)
+    ]
+    return sorted(squad, key=lambda member: member["name"].lower())
 
 
 def _player_match_filter(uid: str) -> dict[str, Any]:
@@ -565,109 +767,317 @@ async def public_player_matches_api(
     )
 
 
+DIRECTORY_PAGE_SIZE = 100
+SITEMAP_PAGE_SIZE = 5000
+_SITEMAP_NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
+_XML_CACHE = {"Cache-Control": "public, max-age=900, stale-while-revalidate=3600"}
+
+# Records that must never be listed publicly. Mirrors _is_public(), expressed as a database filter.
+_PUBLIC_FILTER: dict[str, Any] = {
+    "profile_visible": {"$ne": False},
+    "is_public": {"$ne": False},
+    "public": {"$ne": False},
+    "deleted": {"$ne": True},
+    "deactivated": {"$ne": True},
+    "status": {"$nin": ["deleted", "removed", "deactivated", "private",
+                        "Deleted", "Removed", "Deactivated", "Private"]},
+}
+
+
 @router.get("/players/{uid}/{slug}", response_class=HTMLResponse)
 async def public_player_profile(uid: str, slug: str) -> Response:
-    """Serve a unique, indexable URL for a visible player profile."""
+    """Serve the unique, indexable address of a visible player profile."""
 
     doc = await _resolve_player(uid)
     if not doc or not _is_public(doc):
         raise HTTPException(status_code=404, detail="Player profile not found")
 
-    expected_slug = _slugify(_player_name(doc))
-    if slug != expected_slug:
-        canonical_path = _profile_path(doc)
-        return RedirectResponse(
-            url=f"{PUBLIC_SITE_URL}{canonical_path}",
-            status_code=308,
-        )
-
-    if profile_page_path is None or not profile_page_path.is_file():
-        raise HTTPException(
-            status_code=500,
-            detail="The player profile HTML template is not configured",
-        )
+    if slug != _slugify(_player_name(doc)):
+        return RedirectResponse(url=_profile_path(doc), status_code=308)
 
     player = _public_player(doc)
-    template = profile_page_path.read_text(encoding="utf-8")
-    document = _profile_document(template, player)
-    return HTMLResponse(
-        document,
-        headers={"Cache-Control": "public, max-age=300, stale-while-revalidate=600"},
-    )
+    club_id = str(player.get("club_id") or "")
+    if club_id:
+        club_doc = await _resolve_club(club_id)
+        if club_doc and _is_public(club_doc):
+            player["club_url"] = _club_path(club_doc)
+    return _player_page(player)
+
+
+@router.get("/players/{uid}", include_in_schema=False)
+async def public_player_profile_short(uid: str) -> Response:
+    doc = await _resolve_player(uid)
+    if not doc or not _is_public(doc):
+        raise HTTPException(status_code=404, detail="Player profile not found")
+    return RedirectResponse(url=_profile_path(doc), status_code=308)
 
 
 @router.get("/seo/player-profile.html")
 async def legacy_player_profile(request: Request) -> RedirectResponse:
-    """Move existing query-string links to the stable player URL."""
+    """Move existing query-string links to the stable player address."""
 
     uid = request.query_params.get("id", "").strip()
     if not uid:
-        return RedirectResponse(url="/browse.html", status_code=302)
+        return RedirectResponse(url="/browse", status_code=302)
     doc = await _resolve_player(uid)
     if not doc or not _is_public(doc):
         raise HTTPException(status_code=404, detail="Player profile not found")
-    return RedirectResponse(
-        url=f"{PUBLIC_SITE_URL}{_profile_path(doc)}",
-        status_code=308,
+    return RedirectResponse(url=_profile_path(doc), status_code=308)
+
+
+@router.get("/clubs/{club_id}/{slug}", response_class=HTMLResponse)
+async def public_club_profile(club_id: str, slug: str) -> Response:
+    """Serve the unique, indexable address of a club profile."""
+    import site_pages
+
+    doc = await _resolve_club(club_id)
+    if not doc or not _is_public(doc):
+        raise HTTPException(status_code=404, detail="Club profile not found")
+
+    path = _club_path(doc)
+    if slug != path.rsplit("/", 1)[-1]:
+        return RedirectResponse(url=path, status_code=308)
+
+    club = _public_club(doc)
+    squad = await _club_squad(doc)
+    location = _club_location(club)
+    return site_pages.render(
+        "club-profile",
+        title=f"{club['name']} — Football Club{', ' + club['state'] if club.get('state') else ''} | EnejiStats",
+        description=_club_description(club, len(squad)),
+        path=path,
+        index=True,
+        og_type="profile",
+        image=club.get("badge_url") or None,
+        json_ld=[_club_structured_data(club, squad)],
+        breadcrumbs=[("Home", "/"), ("Clubs", "/clubs"), (club["name"], path)],
+        embed={"__CLUB__": club},
+        context={"ssr_html": _server_club_markup(club, squad), "location": location},
     )
 
 
-def _sitemap_entry(url: str, lastmod: Optional[str] = None) -> str:
-    lastmod_xml = f"<lastmod>{html.escape(lastmod)}</lastmod>" if lastmod else ""
-    return f"<url><loc>{html.escape(url)}</loc>{lastmod_xml}</url>"
+@router.get("/clubs/{club_id}", include_in_schema=False)
+async def public_club_profile_short(club_id: str) -> Response:
+    doc = await _resolve_club(club_id)
+    if not doc or not _is_public(doc):
+        raise HTTPException(status_code=404, detail="Club profile not found")
+    return RedirectResponse(url=_club_path(doc), status_code=308)
+
+
+async def legacy_club_profile(request: Request) -> Optional[RedirectResponse]:
+    """Move /club-profile?id=… links to the stable club address. None when there is no id."""
+
+    club_id = request.query_params.get("id", "").strip()
+    if not club_id:
+        return None
+    doc = await _resolve_club(club_id)
+    if not doc or not _is_public(doc):
+        raise HTTPException(status_code=404, detail="Club profile not found")
+    return RedirectResponse(url=_club_path(doc), status_code=308)
+
+
+# ---------------------------------------------------------------------------
+# Directories: plain, paginated lists that link to every profile
+# ---------------------------------------------------------------------------
+
+async def _directory(kind: str, page: int) -> Response:
+    import site_pages
+
+    collection = players_collection if kind == "players" else clubs_collection
+    if collection is None:
+        raise HTTPException(status_code=503, detail="Service temporarily unavailable")
+    page = max(1, int(page))
+    total = await collection.count_documents(_PUBLIC_FILTER)
+    pages = max(1, math.ceil(total / DIRECTORY_PAGE_SIZE))
+    if page > pages:
+        raise HTTPException(status_code=404, detail="Page not found")
+    docs = await (
+        collection.find(_PUBLIC_FILTER).sort("_id", 1)
+        .skip((page - 1) * DIRECTORY_PAGE_SIZE).limit(DIRECTORY_PAGE_SIZE)
+        .to_list(length=DIRECTORY_PAGE_SIZE)
+    )
+    if kind == "players":
+        items = [
+            {
+                "name": _player_name(doc), "url": _profile_path(doc),
+                "meta": " · ".join(str(part) for part in (
+                    _value(doc, "position", "preferred_position", "preferredPosition"),
+                    _value(doc, "current_club", "club", "club_name", "clubName"),
+                    _value(doc, "state", "home_state"),
+                ) if part),
+            }
+            for doc in docs
+        ]
+        noun, label = "players", "Players"
+        description = "Directory of football players with verified profiles on EnejiStats. Open a profile to see statistics and match history."
+    else:
+        items = [
+            {
+                "name": _club_name(doc), "url": _club_path(doc),
+                "meta": " · ".join(str(part) for part in (
+                    _value(doc, "club_level", "category"), _value(doc, "city", "town"), _value(doc, "state"),
+                ) if part),
+            }
+            for doc in docs
+        ]
+        noun, label = "clubs", "Clubs"
+        description = "Directory of football clubs on EnejiStats. Open a club to see its squad, results and verified statistics."
+
+    def page_url(number: int) -> str:
+        return f"/{noun}" if number <= 1 else f"/{noun}?page={number}"
+
+    suffix = f" — page {page} of {pages}" if pages > 1 else ""
+    listing = {
+        "@context": "https://schema.org", "@type": "ItemList", "name": f"EnejiStats {noun}{suffix}",
+        "numberOfItems": len(items),
+        "itemListElement": [
+            {"@type": "ListItem", "position": (page - 1) * DIRECTORY_PAGE_SIZE + offset,
+             "name": item["name"], "url": f"{PUBLIC_SITE_URL}{item['url']}"}
+            for offset, item in enumerate(items, start=1)
+        ],
+    }
+    return site_pages.render(
+        "directory",
+        template="directory.html",
+        title=f"All Football {label} on EnejiStats{suffix}",
+        description=description if page == 1 else f"{description} Page {page} of {pages}.",
+        path=page_url(page),
+        heading=f"All {noun}{suffix}",
+        intro=f"{total:,} {noun if total != 1 else noun[:-1]} with a public profile on EnejiStats.",
+        index=True,
+        json_ld=[listing],
+        breadcrumbs=[("Home", "/"), (label, f"/{noun}")],
+        prev_url=f"{PUBLIC_SITE_URL}{page_url(page - 1)}" if page > 1 else None,
+        next_url=f"{PUBLIC_SITE_URL}{page_url(page + 1)}" if page < pages else None,
+        context={
+            "items": items, "page_number": page, "page_count": pages, "noun": noun,
+            "prev_page": page_url(page - 1) if page > 1 else None,
+            "next_page": page_url(page + 1) if page < pages else None,
+        },
+        with_script=False,
+    )
+
+
+@router.get("/players", response_class=HTMLResponse)
+async def players_directory(page: int = 1) -> Response:
+    return await _directory("players", page)
+
+
+@router.get("/clubs", response_class=HTMLResponse)
+async def clubs_directory(page: int = 1) -> Response:
+    return await _directory("clubs", page)
+
+
+# ---------------------------------------------------------------------------
+# Sitemaps and robots
+# ---------------------------------------------------------------------------
+
+def _sitemap_entry(url: str, lastmod: Optional[str] = None, changefreq: str = "", priority: str = "",
+                   image: str = "") -> str:
+    parts = [f"<loc>{html.escape(url)}</loc>"]
+    if lastmod:
+        parts.append(f"<lastmod>{html.escape(lastmod)}</lastmod>")
+    if changefreq:
+        parts.append(f"<changefreq>{html.escape(changefreq)}</changefreq>")
+    if priority:
+        parts.append(f"<priority>{html.escape(priority)}</priority>")
+    if image:
+        parts.append(f"<image:image><image:loc>{html.escape(image)}</image:loc></image:image>")
+    return "<url>" + "".join(parts) + "</url>"
+
+
+def _urlset(entries: list[str]) -> Response:
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset {_SITEMAP_NS} xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'
+        + "".join(entries) + "</urlset>"
+    )
+    return Response(content=xml, media_type="application/xml", headers=_XML_CACHE)
+
+
+def _lastmod(doc: dict[str, Any]) -> Optional[str]:
+    return _date_value(_value(doc, "updated_at", "updatedAt", "modified_at", "created_at", "createdAt"))
 
 
 @router.get("/sitemap.xml")
 async def sitemap() -> Response:
-    """Publish the home, browse, and every visible player profile URL."""
+    """Sitemap index: the fixed pages plus one or more files each for players and clubs."""
 
     if players_collection is None:
         raise HTTPException(status_code=500, detail="Player collection is not configured")
-
-    docs = await players_collection.find({}).to_list(length=50000)
-    entries = [
-        _sitemap_entry(f"{PUBLIC_SITE_URL}/"),
-        _sitemap_entry(f"{PUBLIC_SITE_URL}/browse.html"),
-    ]
-    for doc in docs:
-        if not _is_public(doc):
-            continue
-        player = _public_player(doc)
-        lastmod = _date_value(
-            _value(doc, "updated_at", "updatedAt", "modified_at", "created_at", "createdAt")
-        )
-        entries.append(_sitemap_entry(player["url"], lastmod))
-
+    player_total = await players_collection.count_documents(_PUBLIC_FILTER)
+    club_total = await clubs_collection.count_documents(_PUBLIC_FILTER) if clubs_collection is not None else 0
+    files = [f"{PUBLIC_SITE_URL}/sitemap-pages.xml"]
+    files += [f"{PUBLIC_SITE_URL}/sitemap-players-{number}.xml"
+              for number in range(1, max(1, math.ceil(player_total / SITEMAP_PAGE_SIZE)) + 1)]
+    files += [f"{PUBLIC_SITE_URL}/sitemap-clubs-{number}.xml"
+              for number in range(1, max(1, math.ceil(club_total / SITEMAP_PAGE_SIZE)) + 1)]
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
-        + "".join(entries)
-        + "</urlset>"
+        f"<sitemapindex {_SITEMAP_NS}>"
+        + "".join(f"<sitemap><loc>{html.escape(url)}</loc></sitemap>" for url in files)
+        + "</sitemapindex>"
     )
-    return Response(
-        content=xml,
-        media_type="application/xml",
-        headers={"Cache-Control": "public, max-age=300, stale-while-revalidate=600"},
+    return Response(content=xml, media_type="application/xml", headers=_XML_CACHE)
+
+
+@router.get("/sitemap-pages.xml")
+async def sitemap_pages() -> Response:
+    import site_pages
+
+    entries = [
+        _sitemap_entry(item["loc"], changefreq=item["changefreq"], priority=item["priority"])
+        for item in site_pages.sitemap_pages()
+    ]
+    entries.append(_sitemap_entry(f"{PUBLIC_SITE_URL}/players", changefreq="daily", priority="0.8"))
+    entries.append(_sitemap_entry(f"{PUBLIC_SITE_URL}/clubs", changefreq="daily", priority="0.8"))
+    return _urlset(entries)
+
+
+async def _profile_sitemap(collection: Any, number: int, to_entry: Any) -> Response:
+    if collection is None or number < 1:
+        raise HTTPException(status_code=404, detail="Sitemap not found")
+    docs = await (
+        collection.find(_PUBLIC_FILTER).sort("_id", 1)
+        .skip((number - 1) * SITEMAP_PAGE_SIZE).limit(SITEMAP_PAGE_SIZE)
+        .to_list(length=SITEMAP_PAGE_SIZE)
+    )
+    if not docs and number > 1:
+        raise HTTPException(status_code=404, detail="Sitemap not found")
+    return _urlset([to_entry(doc) for doc in docs if _is_public(doc)])
+
+
+@router.get("/sitemap-players-{number}.xml")
+async def sitemap_players(number: int) -> Response:
+    return await _profile_sitemap(
+        players_collection, number,
+        lambda doc: _sitemap_entry(
+            f"{PUBLIC_SITE_URL}{_profile_path(doc)}", _lastmod(doc), "weekly", "0.7",
+            _absolute_media(_value(doc, "photo_url", "photo", "avatar", "profile_photo", "profileImage", "imageUrl")),
+        ),
+    )
+
+
+@router.get("/sitemap-clubs-{number}.xml")
+async def sitemap_clubs(number: int) -> Response:
+    return await _profile_sitemap(
+        clubs_collection, number,
+        lambda doc: _sitemap_entry(
+            f"{PUBLIC_SITE_URL}{_club_path(doc)}", _lastmod(doc), "weekly", "0.7",
+            _absolute_media(_value(doc, "logo", "avatar", "badge_url", "badge", "logo_url")),
+        ),
     )
 
 
 @router.get("/robots.txt", response_class=PlainTextResponse)
 async def robots() -> PlainTextResponse:
-    return PlainTextResponse(
-        "\n".join(
-            [
-                "User-agent: *",
-                "Allow: /",
-                "Allow: /players/",
-                "Disallow: /api/",
-                "Disallow: /dashboard",
-                "Disallow: /player-dashboard",
-                "Disallow: /admin",
-                "Disallow: /login",
-                "Disallow: /register",
-                f"Sitemap: {PUBLIC_SITE_URL}/sitemap.xml",
-                "",
-            ]
-        ),
-        headers={"Cache-Control": "public, max-age=3600"},
-    )
+    private = [
+        "/api/", "/admin", "/dashboard", "/player-dashboard", "/club-dashboard", "/scout-dashboard",
+        "/agent-dashboard", "/dco-dashboard", "/supervisor-dashboard", "/co-dashboard", "/cc-dashboard",
+        "/content-manager-dashboard", "/communications-officer-dashboard", "/customer-care-dashboard",
+        "/login", "/forgot-password", "/payment-center", "/uploads/private/",
+    ]
+    lines = ["User-agent: *", "Allow: /", "Allow: /static/"]
+    lines += [f"Disallow: {path}" for path in private]
+    lines += ["", f"Sitemap: {PUBLIC_SITE_URL}/sitemap.xml", ""]
+    return PlainTextResponse("\n".join(lines), headers={"Cache-Control": "public, max-age=3600"})

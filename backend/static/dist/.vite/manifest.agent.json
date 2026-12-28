@@ -1,0 +1,184 @@
+{
+  "_ConfirmDialog-DL_lyPXb.js": {
+    "file": "dashboards/agent/ConfirmDialog-DL_lyPXb.js",
+    "name": "ConfirmDialog",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_ModalDrawer-r1kWDfdd.js"
+    ]
+  },
+  "_DataTable-Dl5NHEUs.js": {
+    "file": "dashboards/agent/DataTable-Dl5NHEUs.js",
+    "name": "DataTable",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "_ModalDrawer-r1kWDfdd.js": {
+    "file": "dashboards/agent/ModalDrawer-r1kWDfdd.js",
+    "name": "ModalDrawer",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "_ProposalModal-DAptwIjx.js": {
+    "file": "dashboards/agent/ProposalModal-DAptwIjx.js",
+    "name": "ProposalModal",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_players-DFGNHhZ1.js",
+      "_useLoad-0RbztgBZ.js",
+      "_ModalDrawer-r1kWDfdd.js"
+    ]
+  },
+  "_SubTabs-B1G_JebD.js": {
+    "file": "dashboards/agent/SubTabs-B1G_JebD.js",
+    "name": "SubTabs",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "_players-DFGNHhZ1.js": {
+    "file": "dashboards/agent/players-DFGNHhZ1.js",
+    "name": "players",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "_useLoad-0RbztgBZ.js": {
+    "file": "dashboards/agent/useLoad-0RbztgBZ.js",
+    "name": "useLoad",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "frontend-src/dashboards/agent/components/PaymentWizard.tsx": {
+    "file": "dashboards/agent/PaymentWizard-BJSxoVtL.js",
+    "name": "PaymentWizard",
+    "src": "frontend-src/dashboards/agent/components/PaymentWizard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ],
+    "css": [
+      "dashboards/agent/PaymentWizard-PLI132p5.css"
+    ]
+  },
+  "frontend-src/dashboards/agent/index.tsx": {
+    "file": "dashboards/agent/agent-CokYCiL2.js",
+    "name": "agent",
+    "src": "frontend-src/dashboards/agent/index.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/dashboards/agent/tabs/OverviewTab.tsx",
+      "frontend-src/dashboards/agent/tabs/PlayersTab.tsx",
+      "frontend-src/dashboards/agent/tabs/FindTab.tsx",
+      "frontend-src/dashboards/agent/tabs/ContractsTab.tsx",
+      "frontend-src/dashboards/agent/tabs/ReportsTab.tsx",
+      "frontend-src/dashboards/agent/tabs/SubscriptionTab.tsx",
+      "frontend-src/dashboards/agent/tabs/NotificationsTab.tsx",
+      "frontend-src/dashboards/agent/tabs/AccountTab.tsx",
+      "frontend-src/dashboards/agent/components/PaymentWizard.tsx"
+    ],
+    "css": [
+      "dashboards/agent/agent-DZdaVC4X.css"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/AccountTab.tsx": {
+    "file": "dashboards/agent/AccountTab-CprAowxw.js",
+    "name": "AccountTab",
+    "src": "frontend-src/dashboards/agent/tabs/AccountTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_SubTabs-B1G_JebD.js",
+      "_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/ContractsTab.tsx": {
+    "file": "dashboards/agent/ContractsTab-DgrHarDg.js",
+    "name": "ContractsTab",
+    "src": "frontend-src/dashboards/agent/tabs/ContractsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_ConfirmDialog-DL_lyPXb.js",
+      "_DataTable-Dl5NHEUs.js",
+      "_SubTabs-B1G_JebD.js",
+      "_useLoad-0RbztgBZ.js",
+      "_players-DFGNHhZ1.js",
+      "_ModalDrawer-r1kWDfdd.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/FindTab.tsx": {
+    "file": "dashboards/agent/FindTab-DfxaBN4H.js",
+    "name": "FindTab",
+    "src": "frontend-src/dashboards/agent/tabs/FindTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_ConfirmDialog-DL_lyPXb.js",
+      "_ProposalModal-DAptwIjx.js",
+      "_useLoad-0RbztgBZ.js",
+      "_ModalDrawer-r1kWDfdd.js",
+      "_players-DFGNHhZ1.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/NotificationsTab.tsx": {
+    "file": "dashboards/agent/NotificationsTab-DBXlCwp5.js",
+    "name": "NotificationsTab",
+    "src": "frontend-src/dashboards/agent/tabs/NotificationsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/OverviewTab.tsx": {
+    "file": "dashboards/agent/OverviewTab-CI9M7Hsh.js",
+    "name": "OverviewTab",
+    "src": "frontend-src/dashboards/agent/tabs/OverviewTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_useLoad-0RbztgBZ.js",
+      "_players-DFGNHhZ1.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/PlayersTab.tsx": {
+    "file": "dashboards/agent/PlayersTab-XagQD1K8.js",
+    "name": "PlayersTab",
+    "src": "frontend-src/dashboards/agent/tabs/PlayersTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_ModalDrawer-r1kWDfdd.js",
+      "_ProposalModal-DAptwIjx.js",
+      "_players-DFGNHhZ1.js",
+      "_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/ReportsTab.tsx": {
+    "file": "dashboards/agent/ReportsTab-BBdykiiC.js",
+    "name": "ReportsTab",
+    "src": "frontend-src/dashboards/agent/tabs/ReportsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_ModalDrawer-r1kWDfdd.js",
+      "_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/SubscriptionTab.tsx": {
+    "file": "dashboards/agent/SubscriptionTab-ZB7zxC_5.js",
+    "name": "SubscriptionTab",
+    "src": "frontend-src/dashboards/agent/tabs/SubscriptionTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "_DataTable-Dl5NHEUs.js",
+      "_useLoad-0RbztgBZ.js",
+      "_players-DFGNHhZ1.js"
+    ]
+  }
+}

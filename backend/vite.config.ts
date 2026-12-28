@@ -25,6 +25,12 @@ const DASHBOARDS: Record<string, string> = {
   dco: 'frontend-src/dashboards/dco/index.tsx',
   supervisor: 'frontend-src/dashboards/supervisor/index.tsx',
   'content-manager': 'frontend-src/dashboards/content-manager/index.tsx',
+  agent: 'frontend-src/dashboards/agent/index.tsx',
+  scout: 'frontend-src/dashboards/scout/index.tsx',
+  co: 'frontend-src/dashboards/co/index.tsx',
+  cc: 'frontend-src/dashboards/cc/index.tsx',
+  // The public (visitor-facing) site: one entry, one lazy chunk per page.
+  site: 'frontend-src/site/index.ts',
 };
 
 /** Set by build-dashboards.mjs: build only this dashboard, into its own folder and manifest part. */
@@ -32,7 +38,9 @@ const ONLY = process.env.ENEJI_DASHBOARD;
 const ENTRIES = Object.entries(DASHBOARDS).filter(([name]) => !ONLY || name === ONLY);
 
 const dashboardOf = (id: string | null | undefined): string => {
-  const match = /frontend-src\/dashboards\/([^/]+)\//.exec((id ?? '').replace(/\\/g, '/'));
+  const path = (id ?? '').replace(/\\/g, '/');
+  if (path.includes('frontend-src/site/')) return 'site';
+  const match = /frontend-src\/dashboards\/([^/]+)\//.exec(path);
   return match ? match[1] : ONLY || 'vendor';
 };
 

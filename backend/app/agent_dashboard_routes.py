@@ -575,6 +575,24 @@ async def add_agent_player(
 # PATCH /api/agent/{agent_id}/notifications/read-all
 # -------------------------------------------------------------
 
+def _agent_notification_filter(agent: Dict[str, Any], agent_id: str) -> Dict[str, Any]:
+    """Notifications addressed to this agent.
+
+    Agent workflows store ``agent_id``; admin decisions, broadcasts and support
+    replies store ``user_id`` / ``unique_id`` together with ``user_type``.  Both
+    are read so nothing sent to an agent is missed.
+    """
+    ids = list(dict.fromkeys(str(v) for v in (
+        agent_id, agent.get("agent_id"), agent.get("user_id"), agent.get("unique_id"),
+    ) if v))
+    return {"$or": [
+        {"agent_id": {"$in": ids}},
+        {"agentId": {"$in": ids}},
+        {"user_type": "agent", "user_id": {"$in": ids}},
+        {"user_type": "agent", "unique_id": {"$in": ids}},
+    ]}
+
+
 @router.get("/api/agent/{agent_id}/notifications")
 async def get_agent_notifications(agent_id: str, request: Request):
     """Return the authenticated agent's notifications and unread count."""
@@ -583,7 +601,7 @@ async def get_agent_notifications(agent_id: str, request: Request):
 
     cursor = (
         notifications_collection
-        .find({"$or": [{"agent_id": agent_id}, {"agentId": agent_id}]})
+        .find(_agent_notification_filter(agent, agent_id))
         .sort([("created_at", -1), ("createdAt", -1)])
         .limit(100)
     )
@@ -598,6 +616,7 @@ async def get_agent_notifications(agent_id: str, request: Request):
         notifications.append({
             "id": str(n.get("_id", "")),
             "type": n.get("type", "info"),
+            "title": n.get("title") or "",
             "message": n.get("message", ""),
             "isRead": is_read,
             "createdAt": MongoSerializer.serialize_value(
@@ -619,7 +638,7 @@ async def mark_all_notifications_read(agent_id: str, request: Request):
     await notifications_collection.update_many(
         {
             "$and": [
-                {"$or": [{"agent_id": agent_id}, {"agentId": agent_id}]},
+                _agent_notification_filter(agent, agent_id),
                 {"$or": [
                     {"read": False},
                     {"isRead": False},
@@ -629,6 +648,24 @@ async def mark_all_notifications_read(agent_id: str, request: Request):
         },
         {"$set": {"read": True, "read_at": now}},
     )
+    return JSONResponse({"success": True})
+
+
+@router.patch("/api/agent/{agent_id}/notifications/{notif_id}/read")
+async def mark_notification_read(agent_id: str, notif_id: str, request: Request):
+    """Mark one of the authenticated agent's notifications as read."""
+    agent = await _resolve_agent(request)
+    _guard_agent_id(agent, agent_id)
+    try:
+        oid = ObjectId(notif_id)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=404, detail="Notification not found")
+    result = await notifications_collection.update_one(
+        {"$and": [{"_id": oid}, _agent_notification_filter(agent, agent_id)]},
+        {"$set": {"read": True, "read_at": MongoSerializer.now_utc()}},
+    )
+    if not result.matched_count:
+        raise HTTPException(status_code=404, detail="Notification not found")
     return JSONResponse({"success": True})
 
 
@@ -1353,10 +1390,12 @@ async def update_agent_settings(
     update_fields["updated_at"] = MongoSerializer.now_utc()
 
     # Use the human-readable business key to ensure we update the right document
-    await agents_collection.update_one(
-        {"agent_id": agent_id},
+    result = await agents_collection.update_one(
+        {"$or": [{"agent_id": agent_id}, {"user_id": agent_id}, {"unique_id": agent_id}]},
         {"$set": update_fields},
     )
+    if not result.matched_count:
+        raise HTTPException(status_code=404, detail="Agent profile not found")
 
     logger.info("[agent_dashboard] settings updated for agent %s", agent_id)
     return JSONResponse({"success": True})

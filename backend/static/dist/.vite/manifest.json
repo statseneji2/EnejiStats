@@ -804,5 +804,824 @@
     "imports": [
       "frontend-src/dashboards/content-manager/index.tsx"
     ]
+  },
+  "agent:_ConfirmDialog-DL_lyPXb.js": {
+    "file": "dashboards/agent/ConfirmDialog-DL_lyPXb.js",
+    "name": "ConfirmDialog",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_ModalDrawer-r1kWDfdd.js"
+    ]
+  },
+  "agent:_DataTable-Dl5NHEUs.js": {
+    "file": "dashboards/agent/DataTable-Dl5NHEUs.js",
+    "name": "DataTable",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "agent:_ModalDrawer-r1kWDfdd.js": {
+    "file": "dashboards/agent/ModalDrawer-r1kWDfdd.js",
+    "name": "ModalDrawer",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "agent:_ProposalModal-DAptwIjx.js": {
+    "file": "dashboards/agent/ProposalModal-DAptwIjx.js",
+    "name": "ProposalModal",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_players-DFGNHhZ1.js",
+      "agent:_useLoad-0RbztgBZ.js",
+      "agent:_ModalDrawer-r1kWDfdd.js"
+    ]
+  },
+  "agent:_SubTabs-B1G_JebD.js": {
+    "file": "dashboards/agent/SubTabs-B1G_JebD.js",
+    "name": "SubTabs",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "agent:_players-DFGNHhZ1.js": {
+    "file": "dashboards/agent/players-DFGNHhZ1.js",
+    "name": "players",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "agent:_useLoad-0RbztgBZ.js": {
+    "file": "dashboards/agent/useLoad-0RbztgBZ.js",
+    "name": "useLoad",
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ]
+  },
+  "frontend-src/dashboards/agent/components/PaymentWizard.tsx": {
+    "file": "dashboards/agent/PaymentWizard-BJSxoVtL.js",
+    "name": "PaymentWizard",
+    "src": "frontend-src/dashboards/agent/components/PaymentWizard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx"
+    ],
+    "css": [
+      "dashboards/agent/PaymentWizard-PLI132p5.css"
+    ]
+  },
+  "frontend-src/dashboards/agent/index.tsx": {
+    "file": "dashboards/agent/agent-CokYCiL2.js",
+    "name": "agent",
+    "src": "frontend-src/dashboards/agent/index.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/dashboards/agent/tabs/OverviewTab.tsx",
+      "frontend-src/dashboards/agent/tabs/PlayersTab.tsx",
+      "frontend-src/dashboards/agent/tabs/FindTab.tsx",
+      "frontend-src/dashboards/agent/tabs/ContractsTab.tsx",
+      "frontend-src/dashboards/agent/tabs/ReportsTab.tsx",
+      "frontend-src/dashboards/agent/tabs/SubscriptionTab.tsx",
+      "frontend-src/dashboards/agent/tabs/NotificationsTab.tsx",
+      "frontend-src/dashboards/agent/tabs/AccountTab.tsx",
+      "frontend-src/dashboards/agent/components/PaymentWizard.tsx"
+    ],
+    "css": [
+      "dashboards/agent/agent-DZdaVC4X.css"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/AccountTab.tsx": {
+    "file": "dashboards/agent/AccountTab-CprAowxw.js",
+    "name": "AccountTab",
+    "src": "frontend-src/dashboards/agent/tabs/AccountTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_SubTabs-B1G_JebD.js",
+      "agent:_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/ContractsTab.tsx": {
+    "file": "dashboards/agent/ContractsTab-DgrHarDg.js",
+    "name": "ContractsTab",
+    "src": "frontend-src/dashboards/agent/tabs/ContractsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_ConfirmDialog-DL_lyPXb.js",
+      "agent:_DataTable-Dl5NHEUs.js",
+      "agent:_SubTabs-B1G_JebD.js",
+      "agent:_useLoad-0RbztgBZ.js",
+      "agent:_players-DFGNHhZ1.js",
+      "agent:_ModalDrawer-r1kWDfdd.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/FindTab.tsx": {
+    "file": "dashboards/agent/FindTab-DfxaBN4H.js",
+    "name": "FindTab",
+    "src": "frontend-src/dashboards/agent/tabs/FindTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_ConfirmDialog-DL_lyPXb.js",
+      "agent:_ProposalModal-DAptwIjx.js",
+      "agent:_useLoad-0RbztgBZ.js",
+      "agent:_ModalDrawer-r1kWDfdd.js",
+      "agent:_players-DFGNHhZ1.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/NotificationsTab.tsx": {
+    "file": "dashboards/agent/NotificationsTab-DBXlCwp5.js",
+    "name": "NotificationsTab",
+    "src": "frontend-src/dashboards/agent/tabs/NotificationsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/OverviewTab.tsx": {
+    "file": "dashboards/agent/OverviewTab-CI9M7Hsh.js",
+    "name": "OverviewTab",
+    "src": "frontend-src/dashboards/agent/tabs/OverviewTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_useLoad-0RbztgBZ.js",
+      "agent:_players-DFGNHhZ1.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/PlayersTab.tsx": {
+    "file": "dashboards/agent/PlayersTab-XagQD1K8.js",
+    "name": "PlayersTab",
+    "src": "frontend-src/dashboards/agent/tabs/PlayersTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_ModalDrawer-r1kWDfdd.js",
+      "agent:_ProposalModal-DAptwIjx.js",
+      "agent:_players-DFGNHhZ1.js",
+      "agent:_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/ReportsTab.tsx": {
+    "file": "dashboards/agent/ReportsTab-BBdykiiC.js",
+    "name": "ReportsTab",
+    "src": "frontend-src/dashboards/agent/tabs/ReportsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_ModalDrawer-r1kWDfdd.js",
+      "agent:_useLoad-0RbztgBZ.js"
+    ]
+  },
+  "frontend-src/dashboards/agent/tabs/SubscriptionTab.tsx": {
+    "file": "dashboards/agent/SubscriptionTab-ZB7zxC_5.js",
+    "name": "SubscriptionTab",
+    "src": "frontend-src/dashboards/agent/tabs/SubscriptionTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/agent/index.tsx",
+      "agent:_DataTable-Dl5NHEUs.js",
+      "agent:_useLoad-0RbztgBZ.js",
+      "agent:_players-DFGNHhZ1.js"
+    ]
+  },
+  "scout:_BgcModal-C-FcZSx4.js": {
+    "file": "dashboards/scout/BgcModal-C-FcZSx4.js",
+    "name": "BgcModal",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_ui-BBmutJSD.js"
+    ]
+  },
+  "scout:_PlayerCard-CI9HiqNe.js": {
+    "file": "dashboards/scout/PlayerCard-CI9HiqNe.js",
+    "name": "PlayerCard",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ui-BBmutJSD.js"
+    ]
+  },
+  "scout:_PlayerSheet-feAKFsjc.js": {
+    "file": "dashboards/scout/PlayerSheet-feAKFsjc.js",
+    "name": "PlayerSheet",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_BgcModal-C-FcZSx4.js",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_useLoad-DZQIXKhO.js",
+      "scout:_ui-BBmutJSD.js"
+    ]
+  },
+  "scout:_ReportModal-CYyQs_EJ.js": {
+    "file": "dashboards/scout/ReportModal-CYyQs_EJ.js",
+    "name": "ReportModal",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ui-BBmutJSD.js"
+    ]
+  },
+  "scout:_ui-BBmutJSD.js": {
+    "file": "dashboards/scout/ui-BBmutJSD.js",
+    "name": "ui",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx"
+    ]
+  },
+  "scout:_useLoad-DZQIXKhO.js": {
+    "file": "dashboards/scout/useLoad-DZQIXKhO.js",
+    "name": "useLoad",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx"
+    ]
+  },
+  "scout:_useSearch-Bry0DFWO.js": {
+    "file": "dashboards/scout/useSearch-Bry0DFWO.js",
+    "name": "useSearch",
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ui-BBmutJSD.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/components/PaymentWizard.tsx": {
+    "file": "dashboards/scout/PaymentWizard-DEiHgbaD.js",
+    "name": "PaymentWizard",
+    "src": "frontend-src/dashboards/scout/components/PaymentWizard.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx"
+    ],
+    "css": [
+      "dashboards/scout/PaymentWizard-PLI132p5.css"
+    ]
+  },
+  "frontend-src/dashboards/scout/index.tsx": {
+    "file": "dashboards/scout/scout-BFhBF78w.js",
+    "name": "scout",
+    "src": "frontend-src/dashboards/scout/index.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/dashboards/scout/tabs/OverviewTab.tsx",
+      "frontend-src/dashboards/scout/tabs/PlayersTab.tsx",
+      "frontend-src/dashboards/scout/tabs/ClubsTab.tsx",
+      "frontend-src/dashboards/scout/tabs/WatchlistTab.tsx",
+      "frontend-src/dashboards/scout/tabs/CompareTab.tsx",
+      "frontend-src/dashboards/scout/tabs/ReportsTab.tsx",
+      "frontend-src/dashboards/scout/tabs/SubscriptionTab.tsx",
+      "frontend-src/dashboards/scout/tabs/NotificationsTab.tsx",
+      "frontend-src/dashboards/scout/tabs/AccountTab.tsx",
+      "frontend-src/dashboards/scout/components/PaymentWizard.tsx"
+    ],
+    "css": [
+      "dashboards/scout/scout-CrOdzn0t.css"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/AccountTab.tsx": {
+    "file": "dashboards/scout/AccountTab-BIT7Qovn.js",
+    "name": "AccountTab",
+    "src": "frontend-src/dashboards/scout/tabs/AccountTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_useLoad-DZQIXKhO.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/ClubsTab.tsx": {
+    "file": "dashboards/scout/ClubsTab-CuTUtNVi.js",
+    "name": "ClubsTab",
+    "src": "frontend-src/dashboards/scout/tabs/ClubsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_useLoad-DZQIXKhO.js",
+      "scout:_BgcModal-C-FcZSx4.js",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_useSearch-Bry0DFWO.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/CompareTab.tsx": {
+    "file": "dashboards/scout/CompareTab-CUpgVYDQ.js",
+    "name": "CompareTab",
+    "src": "frontend-src/dashboards/scout/tabs/CompareTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_ui-BBmutJSD.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/NotificationsTab.tsx": {
+    "file": "dashboards/scout/NotificationsTab-PP9Qq3oq.js",
+    "name": "NotificationsTab",
+    "src": "frontend-src/dashboards/scout/tabs/NotificationsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_useLoad-DZQIXKhO.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/OverviewTab.tsx": {
+    "file": "dashboards/scout/OverviewTab-B1UhLyei.js",
+    "name": "OverviewTab",
+    "src": "frontend-src/dashboards/scout/tabs/OverviewTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_PlayerSheet-feAKFsjc.js",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_useLoad-DZQIXKhO.js",
+      "scout:_BgcModal-C-FcZSx4.js",
+      "scout:_ReportModal-CYyQs_EJ.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/PlayersTab.tsx": {
+    "file": "dashboards/scout/PlayersTab-B3UGf3F3.js",
+    "name": "PlayersTab",
+    "src": "frontend-src/dashboards/scout/tabs/PlayersTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_PlayerCard-CI9HiqNe.js",
+      "scout:_PlayerSheet-feAKFsjc.js",
+      "scout:_useSearch-Bry0DFWO.js",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_BgcModal-C-FcZSx4.js",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_useLoad-DZQIXKhO.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/ReportsTab.tsx": {
+    "file": "dashboards/scout/ReportsTab-DKuB7VGG.js",
+    "name": "ReportsTab",
+    "src": "frontend-src/dashboards/scout/tabs/ReportsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_useLoad-DZQIXKhO.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/SubscriptionTab.tsx": {
+    "file": "dashboards/scout/SubscriptionTab-BQEylw2J.js",
+    "name": "SubscriptionTab",
+    "src": "frontend-src/dashboards/scout/tabs/SubscriptionTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_useLoad-DZQIXKhO.js"
+    ]
+  },
+  "frontend-src/dashboards/scout/tabs/WatchlistTab.tsx": {
+    "file": "dashboards/scout/WatchlistTab-BCTd8OI1.js",
+    "name": "WatchlistTab",
+    "src": "frontend-src/dashboards/scout/tabs/WatchlistTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/scout/index.tsx",
+      "scout:_PlayerCard-CI9HiqNe.js",
+      "scout:_PlayerSheet-feAKFsjc.js",
+      "scout:_ReportModal-CYyQs_EJ.js",
+      "scout:_ui-BBmutJSD.js",
+      "scout:_BgcModal-C-FcZSx4.js",
+      "scout:_useLoad-DZQIXKhO.js"
+    ]
+  },
+  "co:_ConfirmDialog-CCPFmNy4.js": {
+    "file": "dashboards/co/ConfirmDialog-CCPFmNy4.js",
+    "name": "ConfirmDialog",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ModalDrawer-Bg8jv_-G.js"
+    ]
+  },
+  "co:_ModalDrawer-Bg8jv_-G.js": {
+    "file": "dashboards/co/ModalDrawer-Bg8jv_-G.js",
+    "name": "ModalDrawer",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx"
+    ]
+  },
+  "co:_ui-QMzYgkrf.js": {
+    "file": "dashboards/co/ui-QMzYgkrf.js",
+    "name": "ui",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx"
+    ]
+  },
+  "co:_useLoad-VsXxp_x1.js": {
+    "file": "dashboards/co/useLoad-VsXxp_x1.js",
+    "name": "useLoad",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx"
+    ]
+  },
+  "frontend-src/dashboards/co/index.tsx": {
+    "file": "dashboards/co/co-D9r4wiyU.js",
+    "name": "co",
+    "src": "frontend-src/dashboards/co/index.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/dashboards/co/tabs/OverviewTab.tsx",
+      "frontend-src/dashboards/co/tabs/PagesTab.tsx",
+      "frontend-src/dashboards/co/tabs/CompetitionsTab.tsx",
+      "frontend-src/dashboards/co/tabs/AnnouncementsTab.tsx",
+      "frontend-src/dashboards/co/tabs/CareTab.tsx",
+      "frontend-src/dashboards/co/tabs/AnalyticsTab.tsx",
+      "frontend-src/dashboards/co/tabs/AccountTab.tsx"
+    ],
+    "css": [
+      "dashboards/co/co-88I0FNC6.css"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/AccountTab.tsx": {
+    "file": "dashboards/co/AccountTab-BkZW37pR.js",
+    "name": "AccountTab",
+    "src": "frontend-src/dashboards/co/tabs/AccountTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ui-QMzYgkrf.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/AnalyticsTab.tsx": {
+    "file": "dashboards/co/AnalyticsTab-DMtWRwFV.js",
+    "name": "AnalyticsTab",
+    "src": "frontend-src/dashboards/co/tabs/AnalyticsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ui-QMzYgkrf.js",
+      "co:_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/AnnouncementsTab.tsx": {
+    "file": "dashboards/co/AnnouncementsTab-C5xJkvGr.js",
+    "name": "AnnouncementsTab",
+    "src": "frontend-src/dashboards/co/tabs/AnnouncementsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ConfirmDialog-CCPFmNy4.js",
+      "co:_ui-QMzYgkrf.js",
+      "co:_useLoad-VsXxp_x1.js",
+      "co:_ModalDrawer-Bg8jv_-G.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/CareTab.tsx": {
+    "file": "dashboards/co/CareTab-CZkyp8w9.js",
+    "name": "CareTab",
+    "src": "frontend-src/dashboards/co/tabs/CareTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ModalDrawer-Bg8jv_-G.js",
+      "co:_ui-QMzYgkrf.js",
+      "co:_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/CompetitionsTab.tsx": {
+    "file": "dashboards/co/CompetitionsTab-DaAR4FF4.js",
+    "name": "CompetitionsTab",
+    "src": "frontend-src/dashboards/co/tabs/CompetitionsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ModalDrawer-Bg8jv_-G.js",
+      "co:_ui-QMzYgkrf.js",
+      "co:_ConfirmDialog-CCPFmNy4.js",
+      "co:_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/OverviewTab.tsx": {
+    "file": "dashboards/co/OverviewTab-Bu7D6LdO.js",
+    "name": "OverviewTab",
+    "src": "frontend-src/dashboards/co/tabs/OverviewTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ui-QMzYgkrf.js",
+      "co:_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/PagesTab.tsx": {
+    "file": "dashboards/co/PagesTab-oK1nynUT.js",
+    "name": "PagesTab",
+    "src": "frontend-src/dashboards/co/tabs/PagesTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "co:_ConfirmDialog-CCPFmNy4.js",
+      "co:_ui-QMzYgkrf.js",
+      "co:_useLoad-VsXxp_x1.js",
+      "co:_ModalDrawer-Bg8jv_-G.js"
+    ]
+  },
+  "cc:_Conversation-BdGp0vnb.js": {
+    "file": "dashboards/cc/Conversation-BdGp0vnb.js",
+    "name": "Conversation",
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx"
+    ]
+  },
+  "cc:_ui-DtmnMFgi.js": {
+    "file": "dashboards/cc/ui-DtmnMFgi.js",
+    "name": "ui",
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx"
+    ]
+  },
+  "cc:_wait-BKOSYZnI.js": {
+    "file": "dashboards/cc/wait-BKOSYZnI.js",
+    "name": "wait",
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx"
+    ]
+  },
+  "frontend-src/dashboards/cc/index.tsx": {
+    "file": "dashboards/cc/cc-8AJZMNyE.js",
+    "name": "cc",
+    "src": "frontend-src/dashboards/cc/index.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/dashboards/cc/tabs/DeskTab.tsx",
+      "frontend-src/dashboards/cc/tabs/QueueTab.tsx",
+      "frontend-src/dashboards/cc/tabs/ChatsTab.tsx",
+      "frontend-src/dashboards/cc/tabs/HistoryTab.tsx",
+      "frontend-src/dashboards/cc/tabs/AccountTab.tsx"
+    ],
+    "css": [
+      "dashboards/cc/cc-DucX8saT.css"
+    ]
+  },
+  "frontend-src/dashboards/cc/tabs/AccountTab.tsx": {
+    "file": "dashboards/cc/AccountTab-C0rPFbEa.js",
+    "name": "AccountTab",
+    "src": "frontend-src/dashboards/cc/tabs/AccountTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx",
+      "cc:_ui-DtmnMFgi.js"
+    ]
+  },
+  "frontend-src/dashboards/cc/tabs/ChatsTab.tsx": {
+    "file": "dashboards/cc/ChatsTab-B_TLfOhf.js",
+    "name": "ChatsTab",
+    "src": "frontend-src/dashboards/cc/tabs/ChatsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx",
+      "cc:_Conversation-BdGp0vnb.js",
+      "cc:_ui-DtmnMFgi.js"
+    ]
+  },
+  "frontend-src/dashboards/cc/tabs/DeskTab.tsx": {
+    "file": "dashboards/cc/DeskTab-C4XZBZi3.js",
+    "name": "DeskTab",
+    "src": "frontend-src/dashboards/cc/tabs/DeskTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx",
+      "cc:_ui-DtmnMFgi.js",
+      "cc:_wait-BKOSYZnI.js"
+    ]
+  },
+  "frontend-src/dashboards/cc/tabs/HistoryTab.tsx": {
+    "file": "dashboards/cc/HistoryTab-CZTPEwci.js",
+    "name": "HistoryTab",
+    "src": "frontend-src/dashboards/cc/tabs/HistoryTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx",
+      "cc:_Conversation-BdGp0vnb.js",
+      "cc:_ui-DtmnMFgi.js"
+    ]
+  },
+  "frontend-src/dashboards/cc/tabs/QueueTab.tsx": {
+    "file": "dashboards/cc/QueueTab-GBl2vzut.js",
+    "name": "QueueTab",
+    "src": "frontend-src/dashboards/cc/tabs/QueueTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/cc/index.tsx",
+      "cc:_ui-DtmnMFgi.js",
+      "cc:_wait-BKOSYZnI.js"
+    ]
+  },
+  "site:_htm.module-BUS7V0yW.js": {
+    "file": "dashboards/site/htm.module-BUS7V0yW.js",
+    "name": "htm.module"
+  },
+  "frontend-src/site/index.ts": {
+    "file": "dashboards/site/site-HJbdkVxB.js",
+    "name": "site",
+    "src": "frontend-src/site/index.ts",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/site/pages/index/index.page.ts",
+      "frontend-src/site/pages/about/about.page.ts",
+      "frontend-src/site/pages/browse/browse.page.ts",
+      "frontend-src/site/pages/leaderboard/leaderboard.page.ts",
+      "frontend-src/site/pages/competitions/competitions.page.ts",
+      "frontend-src/site/pages/contact/contact.page.ts",
+      "frontend-src/site/pages/pricing/pricing.page.ts",
+      "frontend-src/site/pages/player-profile/player-profile.page.ts",
+      "frontend-src/site/pages/club-profile/club-profile.page.ts",
+      "frontend-src/site/pages/login/login.page.ts",
+      "frontend-src/site/pages/forgot-password/forgot-password.page.ts",
+      "frontend-src/site/pages/register/register.page.ts",
+      "frontend-src/site/pages/cookies/cookies.page.ts",
+      "frontend-src/site/pages/privacy-terms/privacy-terms.page.ts",
+      "frontend-src/site/pages/terms-privacy/terms-privacy.page.ts"
+    ],
+    "css": [
+      "dashboards/site/site-Bt4k9G_N.css"
+    ]
+  },
+  "frontend-src/site/pages/about/about.page.ts": {
+    "file": "dashboards/site/about.page-SwCtPqll.js",
+    "name": "about.page",
+    "src": "frontend-src/site/pages/about/about.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/about-DwKH7gP_.css"
+    ]
+  },
+  "frontend-src/site/pages/browse/browse.page.ts": {
+    "file": "dashboards/site/browse.page-Al7voE8k.js",
+    "name": "browse.page",
+    "src": "frontend-src/site/pages/browse/browse.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/browse-BxCt_3Lz.css"
+    ]
+  },
+  "frontend-src/site/pages/club-profile/club-profile.page.ts": {
+    "file": "dashboards/site/club-profile.page-BIP8pb15.js",
+    "name": "club-profile.page",
+    "src": "frontend-src/site/pages/club-profile/club-profile.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/club-profile-BvIJrp6S.css"
+    ]
+  },
+  "frontend-src/site/pages/competitions/competitions.page.ts": {
+    "file": "dashboards/site/competitions.page-BkaSVzwN.js",
+    "name": "competitions.page",
+    "src": "frontend-src/site/pages/competitions/competitions.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/competitions-BiWZsFgt.css"
+    ]
+  },
+  "frontend-src/site/pages/contact/contact.page.ts": {
+    "file": "dashboards/site/contact.page-D5Ql2NlU.js",
+    "name": "contact.page",
+    "src": "frontend-src/site/pages/contact/contact.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/contact-lvok-49W.css"
+    ]
+  },
+  "frontend-src/site/pages/cookies/cookies.page.ts": {
+    "file": "dashboards/site/cookies.page-Cl4M4Qyl.js",
+    "name": "cookies.page",
+    "src": "frontend-src/site/pages/cookies/cookies.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/cookies-Q9VKKzr5.css"
+    ]
+  },
+  "frontend-src/site/pages/forgot-password/forgot-password.page.ts": {
+    "file": "dashboards/site/forgot-password.page-DvQG45F_.js",
+    "name": "forgot-password.page",
+    "src": "frontend-src/site/pages/forgot-password/forgot-password.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/forgot-password-DyXyRFtc.css"
+    ]
+  },
+  "frontend-src/site/pages/index/index.page.ts": {
+    "file": "dashboards/site/index.page-DiIvfrr5.js",
+    "name": "index.page",
+    "src": "frontend-src/site/pages/index/index.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/index-C1mHiGxg.css"
+    ]
+  },
+  "frontend-src/site/pages/leaderboard/leaderboard.page.ts": {
+    "file": "dashboards/site/leaderboard.page-BHo9m9SO.js",
+    "name": "leaderboard.page",
+    "src": "frontend-src/site/pages/leaderboard/leaderboard.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/leaderboard-lxUa2CaS.css"
+    ]
+  },
+  "frontend-src/site/pages/login/login.page.ts": {
+    "file": "dashboards/site/login.page-CQEE0LZp.js",
+    "name": "login.page",
+    "src": "frontend-src/site/pages/login/login.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/login-C2vMb6XN.css"
+    ]
+  },
+  "frontend-src/site/pages/player-profile/player-profile.page.ts": {
+    "file": "dashboards/site/player-profile.page-Dxj_oPhs.js",
+    "name": "player-profile.page",
+    "src": "frontend-src/site/pages/player-profile/player-profile.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/player-profile-CPFAkzgV.css"
+    ]
+  },
+  "frontend-src/site/pages/pricing/pricing.page.ts": {
+    "file": "dashboards/site/pricing.page-DVR6P8Xj.js",
+    "name": "pricing.page",
+    "src": "frontend-src/site/pages/pricing/pricing.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/pricing-x9nGWC9G.css"
+    ]
+  },
+  "frontend-src/site/pages/privacy-terms/privacy-terms.page.ts": {
+    "file": "dashboards/site/privacy-terms.page-BlUIDO5m.js",
+    "name": "privacy-terms.page",
+    "src": "frontend-src/site/pages/privacy-terms/privacy-terms.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/privacy-terms-BWDfMJAs.css"
+    ]
+  },
+  "frontend-src/site/pages/register/register.page.ts": {
+    "file": "dashboards/site/register.page-t_muDoMv.js",
+    "name": "register.page",
+    "src": "frontend-src/site/pages/register/register.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/register-CrdleW98.css"
+    ]
+  },
+  "frontend-src/site/pages/terms-privacy/terms-privacy.page.ts": {
+    "file": "dashboards/site/terms-privacy.page-sCtJTdHA.js",
+    "name": "terms-privacy.page",
+    "src": "frontend-src/site/pages/terms-privacy/terms-privacy.page.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "site:_htm.module-BUS7V0yW.js"
+    ],
+    "css": [
+      "dashboards/site/terms-privacy-BffMqOUM.css"
+    ]
   }
 }

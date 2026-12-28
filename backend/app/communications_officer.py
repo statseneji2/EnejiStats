@@ -487,6 +487,128 @@ def _target_to_role(target: str) -> Optional[str]:
     return _TARGET_ROLE_MAP.get(target)
 
 
+# ── Page content: server-side sanitising of rich text ───────
+#
+# Rich sections are written in the dashboard editor and shown on public pages,
+# so the markup is reduced to a small allow-list before it is stored: no
+# scripts, styles, frames, event handlers or javascript:/data: links.
+
+from html import escape as _html_escape
+from html.parser import HTMLParser as _HTMLParser
+
+_STAFF_SENDERS = {"admin", "agent", "support", "customer_care", "cc", "cc_agent", "supervisor", "sub_admin", "staff"}
+
+_RICH_ALLOWED_TAGS = {
+    "p", "br", "b", "strong", "i", "em", "u", "s", "h2", "h3", "h4", "ul", "ol", "li",
+    "a", "img", "blockquote", "span", "div", "hr", "table", "thead", "tbody", "tr", "th", "td",
+}
+_RICH_VOID_TAGS = {"br", "img", "hr"}
+_RICH_DROP_CONTENT = {"script", "style", "iframe", "object", "embed", "noscript", "template", "svg", "math", "form"}
+_RICH_ALLOWED_ATTRS = {"a": {"href", "title", "target"}, "img": {"src", "alt", "width", "height"}, "td": {"colspan", "rowspan"}, "th": {"colspan", "rowspan"}}
+
+
+def _safe_url(value: str, *, image: bool = False) -> str:
+    url = (value or "").strip()
+    lowered = re.sub(r"[\x00-\x20]+", "", url).lower()
+    if lowered.startswith(("https://", "http://", "/")) and not lowered.startswith("//"):
+        return url
+    if not image and lowered.startswith(("mailto:", "tel:")):
+        return url
+    if image and lowered.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/webp;base64,")):
+        return url
+    return ""
+
+
+class _RichTextSanitizer(_HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.out: List[str] = []
+        self._skip = 0
+        self._open: List[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if tag in _RICH_DROP_CONTENT:
+            self._skip += 1
+            return
+        if self._skip or tag not in _RICH_ALLOWED_TAGS:
+            return
+        kept = []
+        for name, value in attrs:
+            name = (name or "").lower()
+            if name not in _RICH_ALLOWED_ATTRS.get(tag, set()):
+                continue
+            value = value or ""
+            if name in {"href", "src"}:
+                value = _safe_url(value, image=(tag == "img"))
+                if not value:
+                    continue
+            if name == "target":
+                value = "_blank"
+            kept.append(f' {name}="{_html_escape(value, quote=True)}"')
+        if tag == "a":
+            kept.append(' rel="noopener noreferrer"')
+        if tag == "img":
+            if not any(item.startswith(" src=") for item in kept):
+                return
+            kept.append(' loading="lazy"')
+        self.out.append(f"<{tag}{''.join(kept)}>")
+        if tag not in _RICH_VOID_TAGS:
+            self._open.append(tag)
+
+    def handle_startendtag(self, tag, attrs):
+        if tag.lower() in _RICH_DROP_CONTENT:
+            return
+        self.handle_starttag(tag, attrs)
+        if tag.lower() not in _RICH_VOID_TAGS and self._open and self._open[-1] == tag.lower():
+            self.out.append(f"</{self._open.pop()}>")
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if tag in _RICH_DROP_CONTENT:
+            self._skip = max(0, self._skip - 1)
+            return
+        if self._skip or tag not in _RICH_ALLOWED_TAGS or tag in _RICH_VOID_TAGS:
+            return
+        if tag in self._open:
+            while self._open:
+                closing = self._open.pop()
+                self.out.append(f"</{closing}>")
+                if closing == tag:
+                    break
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.out.append(_html_escape(data, quote=False))
+
+    def result(self) -> str:
+        while self._open:
+            self.out.append(f"</{self._open.pop()}>")
+        return "".join(self.out)
+
+
+def sanitize_rich_text(value: Any) -> str:
+    """Return ``value`` with only the allow-listed tags and attributes."""
+    parser = _RichTextSanitizer()
+    try:
+        parser.feed(str(value or ""))
+        parser.close()
+    except Exception:
+        return _html_escape(str(value or ""), quote=False)
+    return parser.result()
+
+
+def _sanitize_json_strings(value: Any) -> Any:
+    """Strip markup from every string inside a structured (JSON) section."""
+    if isinstance(value, str):
+        return re.sub(r"<[^>]*>", "", value).strip()
+    if isinstance(value, list):
+        return [_sanitize_json_strings(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): _sanitize_json_strings(item) for key, item in value.items()}
+    return value
+
+
 # ── Page content: safe HTML truncation for list previews ────
 
 def _truncate_html(html_str: str, max_chars: int = 120) -> str:
@@ -670,6 +792,7 @@ async def co_me(request: Request):
         "role":  "communication_officer",
         "photo": doc.get("photo") or "",
         "phone": doc.get("phone") or "",
+        "notification_prefs": doc.get("notification_prefs") or {},
     })
 
 
@@ -710,7 +833,7 @@ async def co_overview(request: Request):
         "created_at": {"$gte": today_start, "$lt": today_end},
     })
     care_pending = await support_tickets_collection.count_documents({
-        "status": {"$in": ["pending", "Unresolved"]},
+        "status": {"$in": ["open", "pending", "in_progress", "assigned", "Unresolved", "unresolved"]},
     })
 
     return JSONResponse({
@@ -833,6 +956,11 @@ async def co_update_section(
             raise HTTPException(status_code=422, detail=f"{key} must contain valid JSON.")
         if not isinstance(parsed, list):
             raise HTTPException(status_code=422, detail=f"{key} must be a JSON array.")
+        value = _json.dumps(_sanitize_json_strings(parsed), ensure_ascii=False)
+    else:
+        if len(value or "") > 200_000:
+            raise HTTPException(status_code=413, detail="This section is too long.")
+        value = sanitize_rich_text(value)
 
     # Try to update the matching section in the embedded array.
     # If the page doc doesn't exist yet, create it with this one section.
@@ -1321,18 +1449,18 @@ async def co_list_tickets(request: Request):
         tickets.append({
             "ticketId":   tid,
             "ticket_id":  tid,
-            "userName":   t.get("user_name") or t.get("requester_name") or "—",
-            "user_name":  t.get("user_name") or t.get("requester_name") or "—",
-            "userType":   t.get("user_type") or t.get("requester_role") or "—",
-            "user_type":  t.get("user_type") or t.get("requester_role") or "—",
+            "userName":   t.get("user_name") or t.get("requester_name") or t.get("owner_unique_id") or str(t.get("club_id") or "") or "—",
+            "user_name":  t.get("user_name") or t.get("requester_name") or t.get("owner_unique_id") or str(t.get("club_id") or "") or "—",
+            "userType":   t.get("user_type") or t.get("user_role") or t.get("requester_role") or "—",
+            "user_type":  t.get("user_type") or t.get("user_role") or t.get("requester_role") or "—",
             "agent":      t.get("assigned_agent_name") or t.get("agent_name") or "—",
             "agent_name": t.get("assigned_agent_name") or t.get("agent_name") or "—",
-            "category":   t.get("category") or t.get("subject") or "—",
+            "category":   t.get("category") or t.get("subject") or t.get("reason") or "—",
             "startTime":  _fmt_dt(t.get("opened_at") or t.get("created_at")),
             "start_time": _fmt_dt(t.get("opened_at") or t.get("created_at")),
             "endTime":    _fmt_dt(t.get("closed_at")),
             "duration":   t.get("duration") or "—",
-            "status":     (t.get("status") or "Unresolved").capitalize(),
+            "status":     str(t.get("status") or "open").replace("_", " ").capitalize(),
             "notes":      t.get("resolution_notes") or "",
         })
 
@@ -1360,10 +1488,13 @@ async def co_get_ticket_messages(ticket_id: str, request: Request):
 
     messages = []
     for m in raw:
+        # Customers store sender_type + text; staff replies store sender_role + content.
+        sender_role = str(m.get("sender_role") or m.get("sender_type") or m.get("sender") or "user").lower()
         messages.append({
             "id":     str(m.get("_id", "")),
-            "sender": m.get("sender", "user"),
-            "text":   m.get("text", ""),
+            "sender": "agent" if sender_role in _STAFF_SENDERS else "user",
+            "sender_name": m.get("sender_name") or "",
+            "text":   m.get("text") or m.get("content") or "",
             "time":   m.get("time") or _fmt_dt(m.get("created_at")),
         })
 
@@ -1864,12 +1995,12 @@ async def co_save_notification_prefs(
     payload = await _require_co(request)
     co_id   = payload.get("sub") or payload.get("user_id", "")
 
-    prefs: Dict[str, Any] = {
-        "notification_prefs.emailAnnouncements": body.emailAnnouncements,
-        "notification_prefs.emailTickets":       body.emailTickets,
-        "notification_prefs.browserNotif":       body.browserNotif,
-        "updated_at": _now(),
-    }
+    # PATCH semantics: a preference that was not sent keeps its saved value.
+    provided = body.model_dump(exclude_unset=True, exclude_none=True)
+    if not provided:
+        raise HTTPException(status_code=400, detail="No preference was provided.")
+    prefs: Dict[str, Any] = {f"notification_prefs.{key}": bool(value) for key, value in provided.items()}
+    prefs["updated_at"] = _now()
 
     result = await communication_officers_collection.update_one(
         {"$or": [{"user_id": co_id}, {"co_id": co_id}]},
@@ -1878,14 +2009,17 @@ async def co_save_notification_prefs(
 
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="CO profile not found.")
+    saved_doc = await _get_co_doc(co_id) or {}
+    saved_prefs = saved_doc.get("notification_prefs") or {}
+
 
     logger.info("[co_notif_prefs] CO %s updated notification preferences.", co_id)
     return JSONResponse({
         "saved": True,
         "prefs": {
-            "emailAnnouncements": body.emailAnnouncements,
-            "emailTickets":       body.emailTickets,
-            "browserNotif":       body.browserNotif,
+            "emailAnnouncements": saved_prefs.get("emailAnnouncements", True),
+            "emailTickets":       saved_prefs.get("emailTickets", True),
+            "browserNotif":       saved_prefs.get("browserNotif", True),
         },
     })
 

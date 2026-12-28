@@ -2766,6 +2766,21 @@ async def redirect_legacy_admin_tab(tab_name: str):
     return RedirectResponse(url=f"/admin-dashboard?page={page}", status_code=307)
 
 
+# Old agent / scout tab addresses (those dashboards used iframes and one long
+# page) open the matching section of the rebuilt dashboards.
+_AGENT_LEGACY_TABS = {
+    "overview": "overview", "profile": "account", "players": "players", "reports": "reports",
+    "contracts": "contracts", "find": "find", "subscription": "subscription",
+    "notifications": "notifications", "assignments": "players",
+}
+
+
+@app.get("/static/agent-dashboard/tabs/{tab_filename}", include_in_schema=False)
+async def agent_legacy_tab(tab_filename: str):
+    name = tab_filename.removeprefix("agent-").removesuffix(".html")
+    return RedirectResponse(f"/agent-dashboard?tab={_AGENT_LEGACY_TABS.get(name, 'overview')}", status_code=302)
+
+
 # ============================================================
 # STATIC FILES
 # ============================================================
@@ -2831,42 +2846,30 @@ def serve_dashboard_shell(dashboard: str) -> HTMLResponse:
     return HTMLResponse(html, headers=headers)
 
 
+# Public (visitor-facing) pages: server-rendered shells with search-engine tags, see site_pages.py.
+import site_pages
+site_pages.setup(vite_assets, _TEMPLATES_DIR)
+
+
 def serve_html(template_name: str) -> HTMLResponse:
+    """Serve a self-contained template (livescore, match report, payment confirmation)."""
     html_file = _TEMPLATES_DIR / template_name
     if not html_file.exists() and template_name in _TEMPLATE_FALLBACKS:
         html_file = _TEMPLATES_DIR / _TEMPLATE_FALLBACKS[template_name]
-    logger.info(f"Looking for template: {html_file}")
 
-    if html_file.exists():
-        try:
-            return HTMLResponse(
-                html_file.read_text(encoding="utf-8")
-            )
-        except Exception as e:
-            logger.error(f"Error reading template {template_name}: {e}")
-            return HTMLResponse(
-                f"<h1>Error Loading Template</h1>"
-                f"<p>{template_name}</p>"
-                f"<pre>{str(e)}</pre>",
-                status_code=500,
-            )
-
-    logger.error(f"Template not found: {html_file}")
-
-    available_files = []
+    # Failures are logged in full and answered with a plain page: no paths, file lists or error text.
+    if not html_file.is_file():
+        logger.error("Template not found: %s", html_file)
+        return HTMLResponse("<h1>Page not found</h1><p><a href=\"/\">Back to EnejiStats</a></p>", status_code=404)
     try:
-        available_files = [f.name for f in _TEMPLATES_DIR.glob("*")]
+        html = html_file.read_text(encoding="utf-8")
     except Exception:
-        pass
-
-    return HTMLResponse(
-        f"<h1>{template_name}</h1>"
-        f"<p>Page not found.</p>"
-        f"<hr><h3>Debug</h3>"
-        f"<p><strong>Expected:</strong></p><pre>{html_file}</pre>"
-        f"<p><strong>Available:</strong></p><pre>{available_files}</pre>",
-        status_code=404,
-    )
+        logger.exception("Error reading template %s", template_name)
+        return HTMLResponse(
+            "<h1>This page is temporarily unavailable</h1><p>Please try again in a moment.</p>", status_code=500
+        )
+    # Templates carry the default site address in their canonical / sharing tags.
+    return HTMLResponse(html.replace("https://enejistats.onrender.com", site_pages.site_url()))
 
 # ============================================================
 # WEBSOCKET CONNECTION MANAGER
@@ -3332,7 +3335,7 @@ async def home(request: Request):
             if target:
                 return RedirectResponse(url=target)
 
-        return serve_html("index.html")
+        return site_pages.render("index")
 
     except Exception:
         raise HTTPException(
@@ -3348,67 +3351,69 @@ async def home(request: Request):
 @app.get("/about", response_class=HTMLResponse)
 @app.get("/about.html", response_class=HTMLResponse)
 async def about_page(request: Request):
-    return serve_html("about.html")
+    return site_pages.render("about")
 
 
 @app.get("/browse", response_class=HTMLResponse)
 @app.get("/browse.html", response_class=HTMLResponse)
 async def browse_page(request: Request):
-    return serve_html("browse.html")
+    return site_pages.render("browse")
 
 
 @app.get("/leaderboard", response_class=HTMLResponse)
 @app.get("/leaderboard.html", response_class=HTMLResponse)
 async def leaderboard_page(request: Request):
-    return serve_html("leaderboard.html")
+    return site_pages.render("leaderboard")
 
 
 @app.get("/contact", response_class=HTMLResponse)
 @app.get("/contact.html", response_class=HTMLResponse)
 async def contact_page(request: Request):
-    return serve_html("contact.html")
+    return site_pages.render("contact")
 
 
 @app.get("/pricing", response_class=HTMLResponse)
 @app.get("/pricing.html", response_class=HTMLResponse)
 async def pricing_page(request: Request):
-    return serve_html("pricing.html")
+    return site_pages.render("pricing")
 
 
 @app.get("/player", response_class=HTMLResponse)
 @app.get("/player.html", response_class=HTMLResponse)
 async def player_page(request: Request):
-    return serve_html("player.html")
+    return RedirectResponse(url=site_pages.PAGES["player-profile"]["path"], status_code=301)
 
 
 @app.get("/club-profile", response_class=HTMLResponse)
 @app.get("/club-profile.html", response_class=HTMLResponse)
 async def club_profile_page(request: Request):
-    return serve_html("club-profile.html")
+    # /club-profile?id=… moves to the club's own indexable address (/clubs/<id>/<name>).
+    moved = await _seo.legacy_club_profile(request)
+    return moved or site_pages.render("club-profile")
 
 
 @app.get("/terms", response_class=HTMLResponse)
 @app.get("/terms.html", response_class=HTMLResponse)
 async def terms_page(request: Request):
-    return serve_html("terms.html")
+    return RedirectResponse(url=site_pages.PAGES["terms-privacy"]["path"], status_code=301)
 
 
 @app.get("/privacy", response_class=HTMLResponse)
 @app.get("/privacy.html", response_class=HTMLResponse)
 async def privacy_page(request: Request):
-    return serve_html("privacy.html")
+    return RedirectResponse(url=site_pages.PAGES["privacy-terms"]["path"], status_code=301)
 
 
 @app.get("/terms-privacy", response_class=HTMLResponse)
 @app.get("/terms-privacy.html", response_class=HTMLResponse)
 async def terms_privacy_page():
-    return serve_html("terms-privacy.html")
+    return site_pages.render("terms-privacy")
 
 
 @app.get("/privacy-terms", response_class=HTMLResponse)
 @app.get("/privacy-terms.html", response_class=HTMLResponse)
 async def privacy_terms_page():
-    return serve_html("privacy-terms.html")
+    return site_pages.render("privacy-terms")
 
 
 @app.get("/venues-subtab", include_in_schema=False)
@@ -3421,13 +3426,13 @@ async def venues_subtab_page():
 @app.get("/cookies", response_class=HTMLResponse)
 @app.get("/cookies.html", response_class=HTMLResponse)
 async def cookies_page(request: Request):
-    return serve_html("cookies.html")
+    return site_pages.render("cookies")
 
 
 @app.get("/competitions", response_class=HTMLResponse)
 @app.get("/competitions.html", response_class=HTMLResponse)
 async def competitions_page(request: Request):
-    return serve_html("competitions.html")
+    return site_pages.render("competitions")
 
 @app.get("/match-report", response_class=HTMLResponse)
 @app.get("/match-report.html", response_class=HTMLResponse)
@@ -3459,7 +3464,7 @@ async def player_profile_page(
     if id:
         return await _seo.legacy_player_profile(request)
 
-    return serve_html("player-profile.html")
+    return site_pages.render("player-profile")
 
 
 # ------------------------------------------------------------
@@ -3475,7 +3480,7 @@ async def register_page(request: Request):
         if user:
             return RedirectResponse(url="/")
 
-        return serve_html("register.html")
+        return site_pages.render("register")
 
     except Exception:
         raise HTTPException(
@@ -3493,7 +3498,7 @@ async def login_page(request: Request):
         if user:
             return RedirectResponse(url="/")
 
-        return serve_html("login.html")
+        return site_pages.render("login")
 
     except Exception:
         raise HTTPException(
@@ -3505,7 +3510,7 @@ async def login_page(request: Request):
 @app.get("/forgot-password", response_class=HTMLResponse)
 @app.get("/forgot-password.html", response_class=HTMLResponse)
 async def forgot_password_page(request: Request):
-    return serve_html("forgot-password.html")
+    return site_pages.render("forgot-password")
 
 
 # Content manager sign-in redirects here (see auth._role_redirect).
@@ -3519,7 +3524,7 @@ async def content_manager_dashboard_page(request: Request):
 @app.get("/auth", response_class=HTMLResponse)
 @app.get("/auth.html", response_class=HTMLResponse)
 async def auth_page(request: Request):
-    return serve_html("auth.html")
+    return RedirectResponse(url=site_pages.PAGES["login"]["path"], status_code=301)
 
 
 # ------------------------------------------------------------
@@ -3529,13 +3534,13 @@ async def auth_page(request: Request):
 @app.get("/search", response_class=HTMLResponse)
 @app.get("/search.html", response_class=HTMLResponse)
 async def search_page(request: Request):
-    return serve_html("search.html")
+    return RedirectResponse(url=site_pages.PAGES["browse"]["path"], status_code=301)
 
 
 @app.get("/stats-area", response_class=HTMLResponse)
 @app.get("/stats-area.html", response_class=HTMLResponse)
 async def stats_area_page(request: Request):
-    return serve_html("stats_area.html")
+    return RedirectResponse(url=site_pages.PAGES["browse"]["path"], status_code=301)
 
 
 # /stats/browse is retained as an existing alias.
@@ -3543,7 +3548,7 @@ async def stats_area_page(request: Request):
 @app.get("/player-stats", response_class=HTMLResponse)
 @app.get("/player-stats.html", response_class=HTMLResponse)
 async def player_stats_page(request: Request):
-    return serve_html("player-stats.html")
+    return RedirectResponse(url=site_pages.PAGES["browse"]["path"], status_code=301)
 
 
 @app.get("/stats-tracker", include_in_schema=False)
@@ -3593,7 +3598,8 @@ async def payouts_page():
 @app.get("/stats-requests", response_class=HTMLResponse)
 @app.get("/stats-requests.html", response_class=HTMLResponse)
 async def stats_requests_page():
-    return serve_html("stats-requests.html")
+    # Now a section of the admin dashboard.
+    return RedirectResponse(url="/admin-dashboard?page=stats-requests", status_code=307)
 
 
 @app.get("/scout-assignments", response_class=HTMLResponse)
@@ -3707,7 +3713,8 @@ async def club_dashboard(request: Request):
 @app.get("/scout-dashboard", response_class=HTMLResponse)
 @app.get("/scout-dashboard.html", response_class=HTMLResponse)
 async def scout_dashboard(request: Request):
-    return serve_html("scout-dashboard.html")
+    # Vite-built Preact dashboard (backend/frontend-src/dashboards/scout).
+    return serve_dashboard_shell("scout")
 
 
 @app.get("/dco-dashboard", response_class=HTMLResponse)
@@ -3734,7 +3741,8 @@ async def supervisor_dashboard(request: Request):
 @app.get("/communications-officer-dashboard", response_class=HTMLResponse)
 @app.get("/communications-officer-dashboard.html", response_class=HTMLResponse)
 async def co_dashboard(request: Request):
-    return serve_html("co-dashboard.html")
+    # Vite-built Preact dashboard (backend/frontend-src/dashboards/co).
+    return serve_dashboard_shell("co")
 
 
 # ------------------------------------------------------------
@@ -3748,7 +3756,8 @@ async def co_dashboard(request: Request):
 @app.get("/customer-care-dashboard", response_class=HTMLResponse)
 @app.get("/customer-care-dashboard.html", response_class=HTMLResponse)
 async def cc_dashboard(request: Request):
-    return serve_html("cc-dashboard.html")
+    # Vite-built Preact dashboard (backend/frontend-src/dashboards/cc).
+    return serve_dashboard_shell("cc")
 
 
 # ============================================================
@@ -3789,159 +3798,18 @@ async def supervisor_legacy_tab(tab_filename: str):
 
 
 # ============================================================
-# AGENT DASHBOARD — MODULAR STATIC FILE SERVING
+# AGENT DASHBOARD
 # ============================================================
+# Vite-built Preact dashboard (backend/frontend-src/dashboards/agent).
+# Its sections are native tabs: the iframe tab documents and the shared
+# script/stylesheet that used to live under /static/agent-dashboard/ are gone.
 
-_AGENT_DASHBOARD_BACKEND_DIR = (
-    _ClubDashboardPath(__file__).resolve().parents[1]
-)
-
-_AGENT_TEMPLATE_DIR = (
-    _AGENT_DASHBOARD_BACKEND_DIR / "templates"
-)
-
-_AGENT_STATIC_DIR = (
-    _AGENT_DASHBOARD_BACKEND_DIR
-    / "static"
-    / "agent-dashboard"
-)
-
-_AGENT_TABS_DIR = _AGENT_STATIC_DIR / "tabs"
-
-_AGENT_TAB_FILES = frozenset({
-    "agent-contracts.html",
-    "agent-find.html",
-    "agent-notifications.html",
-    "agent-overview.html",
-    "agent-players.html",
-    "agent-profile.html",
-    "agent-reports.html",
-    "agent-subscription.html",
-})
+@app.get("/agent-dashboard", response_class=HTMLResponse)
+@app.get("/agent-dashboard.html", response_class=HTMLResponse)
+async def serve_agent_dashboard(request: Request):
+    return serve_dashboard_shell("agent")
 
 
-# ------------------------------------------------------------
-# AGENT DASHBOARD SHELL
-# Supports both URL patterns.
-# ------------------------------------------------------------
-
-@app.get("/agent-dashboard", include_in_schema=False)
-@app.get("/agent-dashboard.html", include_in_schema=False)
-async def serve_agent_dashboard():
-    """Serve the Agent Dashboard shell."""
-
-    shell_path = _AGENT_TEMPLATE_DIR / "agent-dashboard.html"
-
-    if not shell_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Agent Dashboard shell not found",
-        )
-
-    return _ClubDashboardFileResponse(
-        path=shell_path,
-        media_type="text/html; charset=utf-8",
-        headers={
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-            "Pragma": "no-cache",
-            "Expires": "0",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
-
-
-# ------------------------------------------------------------
-# AGENT DASHBOARD EXTERNAL TAB DOCUMENTS
-# ------------------------------------------------------------
-
-@app.get(
-    "/static/agent-dashboard/tabs/{tab_filename}",
-    include_in_schema=False,
-)
-async def serve_agent_dashboard_tab(tab_filename: str):
-    """Serve one allow-listed Agent Dashboard tab document."""
-
-    if tab_filename not in _AGENT_TAB_FILES:
-        raise HTTPException(
-            status_code=404,
-            detail="Agent Dashboard tab not found",
-        )
-
-    tab_path = _AGENT_TABS_DIR / tab_filename
-
-    if not tab_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Agent Dashboard tab file missing",
-        )
-
-    return _ClubDashboardFileResponse(
-        path=tab_path,
-        media_type="text/html; charset=utf-8",
-        headers={
-            "Cache-Control": "no-cache, no-store, must-revalidate",
-            "Pragma": "no-cache",
-            "Expires": "0",
-            "X-Content-Type-Options": "nosniff",
-            "X-Frame-Options": "SAMEORIGIN",
-            "Content-Security-Policy": "frame-ancestors 'self'",
-        },
-    )
-
-
-# ============================================================
-# END AGENT DASHBOARD STATIC SERVING
-# ============================================================
-
-
-# ------------------------------------------------------------
-# AGENT DASHBOARD SHARED CSS
-# URL: /static/agent-dashboard/agent-shared.css
-# ------------------------------------------------------------
-
-@app.get(
-    "/static/agent-dashboard/agent-shared.css",
-    include_in_schema=False
-)
-async def serve_agent_dashboard_css():
-    file_path = _AGENT_STATIC_DIR / "agent-shared.css"
-
-    if not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Agent dashboard stylesheet not found"
-        )
-
-    return _ClubDashboardFileResponse(file_path, media_type="text/css")
-
-
-# ------------------------------------------------------------
-# AGENT DASHBOARD SHARED JAVASCRIPT
-# URL: /static/agent-dashboard/agent-shared.js
-# ------------------------------------------------------------
-
-@app.get(
-    "/static/agent-dashboard/agent-shared.js",
-    include_in_schema=False
-)
-async def serve_agent_dashboard_js():
-    file_path = _AGENT_STATIC_DIR / "agent-shared.js"
-
-    if not file_path.is_file():
-        raise HTTPException(
-            status_code=404,
-            detail="Agent dashboard JavaScript not found"
-        )
-
-    return _ClubDashboardFileResponse(
-        file_path,
-        media_type="application/javascript"
-    )
-
-
-# ============================================================
-# END AGENT DASHBOARD STATIC FILE SERVING
-# ============================================================
 
 
 # ============================================================
@@ -4005,7 +3873,7 @@ import seo_routes as _seo
 _seo.setup_dependencies(
     globals(),
     profile_page_path=_TEMPLATES_DIR / "player-profile.html",
-    public_site_url="https://enejistats.onrender.com",
+    public_site_url=site_pages.site_url(),
 )
 app.include_router(_seo.router)
 
@@ -4044,7 +3912,7 @@ try:
     app.include_router(_cc.router)
     logger.info("customer_care routes mounted — %d routes", len(_cc.router.routes))
 except ImportError as _cc_import_err:
-    logger.warning("customer_care module not available — role remains supported by core auth: %s", _cc_import_err)
+    logger.error("customer_care module could not be imported — the Customer Care dashboard has no API: %s", _cc_import_err)
 
 # -- Admin dashboard routes MAIN
 import admin_dashboard_routes as _admin_dr

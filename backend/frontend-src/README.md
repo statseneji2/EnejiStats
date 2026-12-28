@@ -79,3 +79,36 @@ After changing anything in `frontend-src/`, run `npm run build` and deploy the n
 2. Add one line to `DASHBOARDS` in `vite.config.ts`.
 3. Add `templates/<name>-dashboard.html` (copy a thin shell) and make its page route in `app/main.py` return `serve_dashboard_shell("<name>")`.
 4. `npm run build -- <name>` and deploy the new `static/dist/`.
+
+
+## Public site (`frontend-src/site/`)
+
+The visitor-facing pages are built by the same Vite setup as the dashboards (`site` entry in `vite.config.ts`).
+
+```
+frontend-src/site/
+  index.ts                      entry: reads <html data-page> and loads only that page
+  site.css                      shared base
+  pages/<page>/<page>.page.ts   page logic (Preact + htm, bundled — nothing is loaded from a CDN)
+  pages/<page>/<page>.css       page styles
+```
+
+`templates/<page>.html` is a thin Jinja2 shell extending `templates/_site_base.html`. `app/site_pages.py`
+renders it with the title, description, canonical address, Open Graph / Twitter tags, structured data,
+readable content and the hashed build assets of that page.
+
+Search engines (`app/seo_routes.py`):
+
+| Address | What it is |
+| --- | --- |
+| `/players/<id>/<name>` | player profile, `ProfilePage` + `Person` data |
+| `/clubs/<id>/<name>` | club profile, `SportsTeam` data with squad links |
+| `/players`, `/clubs` | paginated directories linking every public profile |
+| `/sitemap.xml` | sitemap index → `sitemap-pages.xml`, `sitemap-players-N.xml`, `sitemap-clubs-N.xml` |
+| `/robots.txt` | allows public pages, blocks dashboards, sign-in and the API |
+
+Settings (host environment): `PUBLIC_SITE_URL` (your real domain — it is used in every canonical address
+and sitemap entry), and optionally `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`,
+`YANDEX_SITE_VERIFICATION`.
+
+Build: `npm run build` (all) or `node build-dashboards.mjs site`. Tests: `python3 -m unittest discover tests`.

@@ -1,0 +1,132 @@
+{
+  "_ConfirmDialog-CCPFmNy4.js": {
+    "file": "dashboards/co/ConfirmDialog-CCPFmNy4.js",
+    "name": "ConfirmDialog",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ModalDrawer-Bg8jv_-G.js"
+    ]
+  },
+  "_ModalDrawer-Bg8jv_-G.js": {
+    "file": "dashboards/co/ModalDrawer-Bg8jv_-G.js",
+    "name": "ModalDrawer",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx"
+    ]
+  },
+  "_ui-QMzYgkrf.js": {
+    "file": "dashboards/co/ui-QMzYgkrf.js",
+    "name": "ui",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx"
+    ]
+  },
+  "_useLoad-VsXxp_x1.js": {
+    "file": "dashboards/co/useLoad-VsXxp_x1.js",
+    "name": "useLoad",
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx"
+    ]
+  },
+  "frontend-src/dashboards/co/index.tsx": {
+    "file": "dashboards/co/co-D9r4wiyU.js",
+    "name": "co",
+    "src": "frontend-src/dashboards/co/index.tsx",
+    "isEntry": true,
+    "dynamicImports": [
+      "frontend-src/dashboards/co/tabs/OverviewTab.tsx",
+      "frontend-src/dashboards/co/tabs/PagesTab.tsx",
+      "frontend-src/dashboards/co/tabs/CompetitionsTab.tsx",
+      "frontend-src/dashboards/co/tabs/AnnouncementsTab.tsx",
+      "frontend-src/dashboards/co/tabs/CareTab.tsx",
+      "frontend-src/dashboards/co/tabs/AnalyticsTab.tsx",
+      "frontend-src/dashboards/co/tabs/AccountTab.tsx"
+    ],
+    "css": [
+      "dashboards/co/co-88I0FNC6.css"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/AccountTab.tsx": {
+    "file": "dashboards/co/AccountTab-BkZW37pR.js",
+    "name": "AccountTab",
+    "src": "frontend-src/dashboards/co/tabs/AccountTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ui-QMzYgkrf.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/AnalyticsTab.tsx": {
+    "file": "dashboards/co/AnalyticsTab-DMtWRwFV.js",
+    "name": "AnalyticsTab",
+    "src": "frontend-src/dashboards/co/tabs/AnalyticsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ui-QMzYgkrf.js",
+      "_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/AnnouncementsTab.tsx": {
+    "file": "dashboards/co/AnnouncementsTab-C5xJkvGr.js",
+    "name": "AnnouncementsTab",
+    "src": "frontend-src/dashboards/co/tabs/AnnouncementsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ConfirmDialog-CCPFmNy4.js",
+      "_ui-QMzYgkrf.js",
+      "_useLoad-VsXxp_x1.js",
+      "_ModalDrawer-Bg8jv_-G.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/CareTab.tsx": {
+    "file": "dashboards/co/CareTab-CZkyp8w9.js",
+    "name": "CareTab",
+    "src": "frontend-src/dashboards/co/tabs/CareTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ModalDrawer-Bg8jv_-G.js",
+      "_ui-QMzYgkrf.js",
+      "_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/CompetitionsTab.tsx": {
+    "file": "dashboards/co/CompetitionsTab-DaAR4FF4.js",
+    "name": "CompetitionsTab",
+    "src": "frontend-src/dashboards/co/tabs/CompetitionsTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ModalDrawer-Bg8jv_-G.js",
+      "_ui-QMzYgkrf.js",
+      "_ConfirmDialog-CCPFmNy4.js",
+      "_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/OverviewTab.tsx": {
+    "file": "dashboards/co/OverviewTab-Bu7D6LdO.js",
+    "name": "OverviewTab",
+    "src": "frontend-src/dashboards/co/tabs/OverviewTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ui-QMzYgkrf.js",
+      "_useLoad-VsXxp_x1.js"
+    ]
+  },
+  "frontend-src/dashboards/co/tabs/PagesTab.tsx": {
+    "file": "dashboards/co/PagesTab-oK1nynUT.js",
+    "name": "PagesTab",
+    "src": "frontend-src/dashboards/co/tabs/PagesTab.tsx",
+    "isDynamicEntry": true,
+    "imports": [
+      "frontend-src/dashboards/co/index.tsx",
+      "_ConfirmDialog-CCPFmNy4.js",
+      "_ui-QMzYgkrf.js",
+      "_useLoad-VsXxp_x1.js",
+      "_ModalDrawer-Bg8jv_-G.js"
+    ]
+  }
+}

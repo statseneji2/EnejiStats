@@ -54,6 +54,7 @@ import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+import re
 from bson import ObjectId
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse
@@ -194,6 +195,26 @@ def _setup_dependencies(g: dict) -> None:
 # ============================================================
 # UTILITY HELPERS (module-level — no globals needed)
 # ============================================================
+
+# Fields that never leave the server when another account's record is read.
+_SAFE_PROJECTION: Dict[str, int] = {
+    "password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0,
+    "liveness_token": 0, "legal_acceptance": 0, "gps_lat": 0, "gps_lng": 0, "gps_acc": 0,
+    "reset_otp": 0, "reset_code": 0, "otp": 0, "otp_code": 0, "login_otp": 0,
+    "registration_otp": 0, "verification_code": 0,
+}
+
+# Profile fields a scout may change. Identity verified at registration (name,
+# date of birth, nationality, gender), role, verification and subscription
+# fields are deliberately absent.
+_SCOUT_EDITABLE_FIELDS = (
+    "phone", "whatsapp", "bio", "affiliation_type", "affiliated_club", "role_in_org",
+    "operating_region", "years_experience", "specialization", "linkedin", "instagram",
+    "detailed_address", "location",
+)
+_PHOTO_TYPES = {"image/jpeg", "image/png", "image/webp"}
+_PHOTO_MAX_BYTES = 5 * 1024 * 1024
+
 
 def _try_objectid(value: str) -> Optional[ObjectId]:
     """Return ``ObjectId(value)`` if it is a valid 24-hex string, else ``None``."""
@@ -358,7 +379,7 @@ async def get_scout_watchlist(scout_id: str, request: Request):
                         {"player_id": pid},
                         {"_id": _try_objectid(pid)},
                     ]},
-                    {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+                    _SAFE_PROJECTION,
                 )
                 if player:
                     doc["player"] = _MongoSerializer.serialize_document(player)
@@ -397,7 +418,7 @@ async def add_to_watchlist(
                 {"player_id": player_id},
                 {"_id": _try_objectid(player_id)},
             ]},
-            {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+            _SAFE_PROJECTION,
         )
         if not player:
             raise HTTPException(status_code=404, detail="Player not found")
@@ -543,12 +564,12 @@ async def update_scout_profile(
             raise HTTPException(status_code=404, detail="Scout not found")
 
         update_data = {
-            k: v
+            k: (v.strip() if isinstance(v, str) else v)
             for k, v in body.model_dump(exclude_unset=True).items()
-            if v is not None
+            if v is not None and k in _SCOUT_EDITABLE_FIELDS and isinstance(v, (str, int, float))
         }
         if not update_data:
-            raise HTTPException(status_code=400, detail="No fields to update")
+            raise HTTPException(status_code=400, detail="No editable fields were provided")
 
         update_data["updated_at"] = _MongoSerializer.now_utc()
         await _scouts_collection.update_one(
@@ -584,9 +605,13 @@ async def upload_scout_photo(
         if not scout:
             raise HTTPException(status_code=404, detail="Scout not found")
 
+        if (file.content_type or "").lower() not in _PHOTO_TYPES:
+            raise HTTPException(status_code=400, detail="Upload a JPG, PNG or WebP image")
         content = await file.read()
         if not content:
             raise HTTPException(status_code=400, detail="Empty file upload")
+        if len(content) > _PHOTO_MAX_BYTES:
+            raise HTTPException(status_code=413, detail="The photo is larger than 5 MB")
 
         url = await _upload_to_cloudinary(
             file_content=content,
@@ -601,6 +626,7 @@ async def upload_scout_photo(
             {"$set": {
                 "photo":      url,
                 "photo_url":  url,
+                "avatar":     url,
                 "updated_at": _MongoSerializer.now_utc(),
             }},
         )
@@ -635,7 +661,7 @@ async def list_players(
 
         total   = await _players_collection.count_documents({})
         players = await _players_collection.find(
-            {}, {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0}
+            {}, _SAFE_PROJECTION
         ).skip(skip).limit(per_page).to_list(length=per_page)
 
         return JSONResponse({
@@ -666,7 +692,9 @@ async def search_players(
     height_max:   Optional[int] = None,
     category:     Optional[str] = None,
     foot:         Optional[str] = None,
+    country:      Optional[str] = None,
     state:        Optional[str] = None,
+    lga:          Optional[str] = None,
     city:         Optional[str] = None,
     has_agent:    Optional[str] = None,    # "true" | "false"
     has_contract: Optional[str] = None,    # "true" | "false"
@@ -689,15 +717,19 @@ async def search_players(
         # ── Free-text search (q or name)
         search_term = (q or name or "").strip()
         if search_term:
-            pattern = {"$regex": search_term, "$options": "i"}
+            pattern = {"$regex": re.escape(search_term), "$options": "i"}
             and_clauses.append({"$or": [
+                {"full_name":         pattern},
+                {"first_name":        pattern},
+                {"last_name":         pattern},
+                {"middle_name":       pattern},
                 {"firstName":         pattern},
                 {"lastName":          pattern},
                 {"middleName":        pattern},
                 {"name":              pattern},
+                {"current_club":      pattern},
                 {"club":              pattern},
                 {"player_id":         pattern},
-                {"email":             pattern},
             ]})
 
         # ── Field filters
@@ -712,16 +744,20 @@ async def search_players(
             and_clauses.append({"nationality": {"$regex": nationality, "$options": "i"}})
 
         if category:
-            and_clauses.append({"category": {"$regex": category, "$options": "i"}})
+            category_rx = {"$regex": re.escape(category), "$options": "i"}
+            and_clauses.append({"$or": [
+                {"player_level": category_rx}, {"playing_category": category_rx},
+                {"category": category_rx}, {"level": category_rx},
+            ]})
 
         if foot:
+            foot_rx = {"$regex": re.escape(foot), "$options": "i"}
             and_clauses.append({"$or": [
-                {"dominantFoot":  {"$regex": foot, "$options": "i"}},
-                {"dominant_foot": {"$regex": foot, "$options": "i"}},
+                {"dominant_foot": foot_rx}, {"dominantFoot": foot_rx}, {"preferred_foot": foot_rx},
             ]})
 
         # Location filtering delegated to location_module (single source of truth)
-        and_clauses.extend(build_player_location_filter(state=state, city=city))
+        and_clauses.extend(build_player_location_filter(country=country, state=state, lga=lga, city=city))
 
         # ── Age filter (derived from dob string/datetime field)
         if age_min is not None or age_max is not None:
@@ -738,7 +774,13 @@ async def search_players(
                     tzinfo=timezone.utc
                 )
             if dob_range:
-                and_clauses.append({"dob": dob_range})
+                # Dates of birth are stored as "YYYY-MM-DD" text by registration and as
+                # dates by older records; both forms are compared.
+                text_range = {op: value.strftime("%Y-%m-%d") for op, value in dob_range.items()}
+                and_clauses.append({"$or": [
+                    {"dob": dob_range}, {"dob": text_range},
+                    {"date_of_birth": dob_range}, {"date_of_birth": text_range},
+                ]})
 
         # ── Height filter (stored as string "180" or int 180)
         if height_min is not None:
@@ -780,7 +822,7 @@ async def search_players(
 
         total   = await _players_collection.count_documents(query)
         players = await _players_collection.find(
-            query, {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0}
+            query, _SAFE_PROJECTION
         ).skip(skip).limit(per_page).to_list(length=per_page)
 
         return JSONResponse({
@@ -820,7 +862,7 @@ async def list_clubs(
 
         total = await _clubs_collection.count_documents({})
         clubs = await _clubs_collection.find(
-            {}, {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0}
+            {}, _SAFE_PROJECTION
         ).skip(skip).limit(per_page).to_list(length=per_page)
 
         return JSONResponse({
@@ -845,7 +887,9 @@ async def search_clubs(
     name:       Optional[str] = None,
     category:   Optional[str] = None,
     reg_status: Optional[str] = None,
+    country:    Optional[str] = None,
     state:      Optional[str] = None,
+    lga:        Optional[str] = None,
     city:       Optional[str] = None,
     page:       int = 1,
     per_page:   int = 20,
@@ -864,7 +908,7 @@ async def search_clubs(
 
         search_term = (q or name or "").strip()
         if search_term:
-            pattern = {"$regex": search_term, "$options": "i"}
+            pattern = {"$regex": re.escape(search_term), "$options": "i"}
             and_clauses.append({"$or": [
                 {"club_name":     pattern},
                 {"club_nickname": pattern},
@@ -875,7 +919,11 @@ async def search_clubs(
             ]})
 
         if category:
-            and_clauses.append({"category": {"$regex": category, "$options": "i"}})
+            club_category_rx = {"$regex": re.escape(category), "$options": "i"}
+            and_clauses.append({"$or": [
+                {"category": club_category_rx}, {"club_category": club_category_rx},
+                {"club_level": club_category_rx}, {"level": club_category_rx},
+            ]})
 
         if reg_status:
             and_clauses.append({
@@ -883,13 +931,13 @@ async def search_clubs(
             })
 
         # Club location filtering delegated to location_module
-        and_clauses.extend(build_club_location_filter(state=state, city=city))
+        and_clauses.extend(build_club_location_filter(country=country, state=state, lga=lga, city=city))
 
         query: Dict[str, Any] = {"$and": and_clauses} if and_clauses else {}
 
         total = await _clubs_collection.count_documents(query)
         clubs = await _clubs_collection.find(
-            query, {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0}
+            query, _SAFE_PROJECTION
         ).skip(skip).limit(per_page).to_list(length=per_page)
 
         return JSONResponse({
@@ -928,7 +976,7 @@ async def get_player_public_profile(player_id: str, request: Request):
                 {"player_id": player_id},
                 {"_id": _try_objectid(player_id)},
             ]},
-            {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+            _SAFE_PROJECTION,
         )
         if not player:
             raise HTTPException(status_code=404, detail="Player not found")
@@ -973,7 +1021,7 @@ async def get_player_stats_summary(player_id: str, request: Request):
                 {"player_id": player_id},
                 {"_id": _try_objectid(player_id)},
             ]},
-            {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+            _SAFE_PROJECTION,
         )
         if not player:
             raise HTTPException(status_code=404, detail="Player not found")
@@ -1040,7 +1088,7 @@ async def get_club_stats_summary(club_id: str, request: Request):
                 {"club_id": club_id},
                 {"_id": _try_objectid(club_id)},
             ]},
-            {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+            _SAFE_PROJECTION,
         )
         if not club:
             raise HTTPException(status_code=404, detail="Club not found")
@@ -1153,7 +1201,7 @@ async def create_scout_report(
                     {"player_id": body.player_id},
                     {"_id": _try_objectid(body.player_id)},
                 ]},
-                {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+                _SAFE_PROJECTION,
             )
             if p:
                 snapshot["player_snapshot"] = _MongoSerializer.serialize_document(p)
@@ -1164,7 +1212,7 @@ async def create_scout_report(
                     {"club_id": body.club_id},
                     {"_id": _try_objectid(body.club_id)},
                 ]},
-                {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+                _SAFE_PROJECTION,
             )
             if c:
                 snapshot["club_snapshot"] = _MongoSerializer.serialize_document(c)
@@ -1177,7 +1225,7 @@ async def create_scout_report(
                         {"player_id": pid},
                         {"_id": _try_objectid(pid)},
                     ]},
-                    {"password": 0, "password_hash": 0, "hashed_password": 0, "hashed_pw": 0},
+                    _SAFE_PROJECTION,
                 )
                 if p:
                     snaps.append(_MongoSerializer.serialize_document(p))

@@ -333,6 +333,32 @@ def _ser(doc: dict) -> dict:
     """Serialize a Mongo document through main.py's canonical service."""
     return MongoSerializer.serialize_document(doc) if doc else {}
 
+# Account, contact and verification fields that must never leave the server on a public endpoint.
+_PRIVATE_KEYS = frozenset({
+    "password", "password_hash", "hashed_password", "email", "phone", "phone_number", "whatsapp",
+    "reset_token", "reset_code", "otp", "otp_code", "otp_expires", "verification_code", "liveness_token",
+    "legal_acceptance", "gps_lat", "gps_lng", "gps_acc", "detailed_address", "address",
+    "bank_account", "bank_accounts", "account_number", "bvn", "nin", "id_number", "id_document",
+    "documents", "tokens", "token_balance", "wallet", "sessions", "refresh_token", "two_factor_secret",
+    "contact_person", "contact_email", "contact_phone", "owner_email", "owner_phone", "ip_address",
+    "notification_prefs", "subscription", "payment_history", "card", "cards",
+})
+
+
+def _strip_private(item: dict) -> dict:
+    """Drop private fields (in any letter case) from a serialized document, at every depth."""
+    def clean(value):
+        if isinstance(value, dict):
+            return {
+                key: clean(inner) for key, inner in value.items()
+                if re.sub(r"(?<!^)(?=[A-Z])", "_", str(key)).lower() not in _PRIVATE_KEYS
+            }
+        if isinstance(value, list):
+            return [clean(inner) for inner in value]
+        return value
+    return clean(item or {})
+
+
 def _ser_list(docs: list) -> list:
     return [_ser(d) for d in docs]
 
@@ -1334,12 +1360,7 @@ async def get_public_player(request: Request, player_id: str):
             raise HTTPException(status_code=404, detail="Player not found")
 
         out = _ser(doc)
-        for private_key in (
-            "password", "email", "phone", "whatsapp", "reset_token",
-            "liveness_token", "legal_acceptance", "gps_lat", "gps_lng",
-            "gps_acc", "detailed_address",
-        ):
-            out.pop(private_key, None)
+        out = _strip_private(out)
 
         # Ensure a canonical id field for the frontend
         if "id" not in out:
@@ -2326,9 +2347,13 @@ async def get_public_club(request: Request, club_id: str):
             # ── DEBUG BLOCK END ────────────────────────────────────────────
             raise HTTPException(status_code=404, detail="Club not found")
 
-        out = _ser(doc)
+        out = _strip_private(_ser(doc))
         if "id" not in out:
             out["id"] = doc.get("club_id") or doc.get("unique_id") or str(doc.get("_id", ""))
+        # The page reads these names; registration stores them under others.
+        out.setdefault("name", _first_value(doc, "club_name", "name", "full_name", default=""))
+        out.setdefault("badge_url", _first_value(doc, "logo", "avatar", "badge_url", "badge", "logo_url", default=""))
+        out.setdefault("category", _first_value(doc, "club_level", "category", default=""))
 
         # ── DEBUG BLOCK START ──────────────────────────────────────────────
         logger.debug("[get_public_club] RESULT | id=%r name=%r", out.get("id"), out.get("name"))
@@ -2367,7 +2392,10 @@ async def get_club_squad(
             # ── DEBUG BLOCK START ──────────────────────────────────────────
             logger.debug("[get_club_squad] EMBEDDED | count=%d", len(embedded))
             # ── DEBUG BLOCK END ────────────────────────────────────────────
-            return JSONResponse(content={"data": embedded})
+            return JSONResponse(content={"data": [
+                _strip_private(_ser(member)) if isinstance(member, dict) else member
+                for member in embedded
+            ]})
 
         # Otherwise pull from players_collection
         if players_collection is None:
