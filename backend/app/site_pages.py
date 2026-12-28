@@ -216,7 +216,9 @@ def _verification() -> Dict[str, str]:
             "msvalidate.01": os.getenv(
                 "BING_SITE_VERIFICATION", "5F3C752C537A8C4006212DB4D910FCB4"
             ).strip(),
-            "yandex-verification": os.getenv("YANDEX_SITE_VERIFICATION", "").strip(),
+            "yandex-verification": os.getenv(
+                "YANDEX_SITE_VERIFICATION", "4750f9f1b73f3902"
+            ).strip(),
         }.items() if value
     }
 
