@@ -213,7 +213,9 @@ def _verification() -> Dict[str, str]:
             "google-site-verification": os.getenv(
                 "GOOGLE_SITE_VERIFICATION", "2z02s7BIAjwSZ5GXdKOjWcsxzBewc5oIrWzR2Y0M6Sc"
             ).strip(),
-            "msvalidate.01": os.getenv("BING_SITE_VERIFICATION", "").strip(),
+            "msvalidate.01": os.getenv(
+                "BING_SITE_VERIFICATION", "5F3C752C537A8C4006212DB4D910FCB4"
+            ).strip(),
             "yandex-verification": os.getenv("YANDEX_SITE_VERIFICATION", "").strip(),
         }.items() if value
     }
